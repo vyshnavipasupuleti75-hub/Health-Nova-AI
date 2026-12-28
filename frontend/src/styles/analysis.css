@@ -9,9 +9,216 @@
 .finding-list{display:grid;gap:14px}.finding-card{border:1px solid var(--gray-100);border-left:5px solid var(--blue-light);border-radius:14px;padding:18px;background:var(--gray-50)}.finding-card.soon{border-left-color:#f2a93b}.finding-card.urgent{border-left-color:#e84b4b;background:#fffbfa}
 .finding-card p{color:#3d4b68;line-height:1.7;margin:8px 0}.finding-card h3{margin:4px 0}.finding-card h4{margin:12px 0 6px;font-size:13px;color:var(--primary-dark)}
 .finding-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.finding-category{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--primary)}.finding-condition{font-weight:700;color:var(--text)!important;margin:2px 0!important}
-.finding-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}.tag{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary-dark)}.tag.urgent{background:#fee4e2;color:#b42318}.tag.soon{background:#fff1d6;color:#9a5c00}.tag.routine{background:#ddf7ef;color:#08775d}
+.finding-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}.tag{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary-dark)}.tag.urgent{background:#fee4e2;color:#b42318}.tag.soon{background:#fff1d6;color:#9a5c00}
 .evidence-list{margin:0;padding-left:18px;display:grid;gap:4px;color:#3d4b68;font-size:14px}
 .values-table-wrap{overflow-x:auto}.values-table{width:100%;border-collapse:collapse;font-size:14px}.values-table th{text-align:left;font-size:12px;color:var(--gray-500);font-weight:700;padding:10px;border-bottom:2px solid var(--gray-100);white-space:nowrap}.values-table td{padding:10px;border-bottom:1px solid var(--gray-100);vertical-align:top}.values-table small{color:var(--gray-500)}
 .status-chip{display:inline-block;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--gray-100);color:#475467;white-space:nowrap}.status-chip.normal{background:#ddf7ef;color:#08775d}.status-chip.high,.status-chip.low,.status-chip.abnormal{background:#fee4e2;color:#b42318}.status-chip.implausible{background:#fff1d6;color:#9a5c00}
 .problem-card.critical{border-color:#b42318;background:#fff5f4}.problem-range{display:block;margin-top:6px;color:var(--gray-500)}
 .history-loading{min-height:300px;display:grid;place-items:center;align-content:center;gap:12px;color:var(--gray-500)}.history-loading span{width:34px;height:34px;border:4px solid #cfe0fa;border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.ml-card h2,.model-performance h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mp-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.mp-meta>div,.mp-kpis>div{padding:12px 14px;border-radius:12px;background:var(--gray-50);min-width:0}.mp-meta small,.mp-kpis small{display:block;color:var(--gray-500);font-size:12px}.mp-meta b{overflow-wrap:anywhere}
+.mp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0}.mp-kpis b{display:block;font-size:22px;color:var(--primary);margin:2px 0}
+.mp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:18px}.mp-grid>div{min-width:0}.mp-grid h3{margin:0 0 8px;font-size:15px;color:var(--primary-dark)}
+.cm-wrap{overflow-x:auto}.cm-table{border-collapse:separate;border-spacing:6px;width:100%;text-align:center;font-size:13px}.cm-table th{font-weight:700;color:var(--gray-500);padding:6px;font-size:12px}.cm-table td{border-radius:10px;padding:16px 8px;border:1px solid var(--gray-100)}.cm-table td b{display:block;font-size:24px;color:var(--text)}.cm-table td small{color:var(--text);opacity:.85}.cm-table td.cm-bad{outline:1px dashed var(--gray-300)}
+@media(max-width:900px){.mp-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.model-performance *{animation:none!important;transition:none!important}}
+
+/* ===== Report results polish (layout/typography only; every value still comes from the report data) ===== */
+.page-header{flex-wrap:wrap;gap:16px}.page-header>div{min-width:0}.page-header h1{overflow-wrap:anywhere}
+.page-header .link-btn.primary-btn{width:auto;flex:none;margin:0;display:inline-flex;align-items:center;gap:8px}
+.patient-summary,.analysis-stats,.premium-analysis{max-width:1240px;margin-left:auto;margin-right:auto}
+.patient-summary,.premium-analysis .content-card,.premium-analysis .chart-card{background:var(--surface,#fff);border:1px solid var(--surface-border,#e3eaf5);border-radius:18px;box-shadow:0 1px 2px rgba(16,32,74,.04),0 10px 30px rgba(16,32,74,.05);backdrop-filter:none}
+.premium-analysis{gap:20px;padding-bottom:48px}
+.premium-analysis .content-card,.premium-analysis .chart-card{padding:26px 28px}
+.premium-analysis h2{margin:0 0 14px;font-size:20px;letter-spacing:-.01em;color:var(--text)}
+.premium-analysis .chart-card h3{margin:0 0 10px;font-size:16px;color:var(--text)}
+
+/* patient summary */
+.patient-summary{padding:26px 28px;margin-bottom:20px}
+.patient-summary .section-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.patient-summary .section-title>div{min-width:0}.patient-summary h2{margin:6px 0 0;font-size:clamp(22px,3vw,28px);overflow-wrap:anywhere}
+.patient-info-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:20px}
+.patient-info-grid>div{grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:2px;padding:14px 16px;border:1px solid var(--gray-100);border-radius:14px;background:var(--gray-50)}
+.patient-info-grid svg{grid-row:span 2;width:36px;height:36px;padding:9px;box-sizing:border-box;border-radius:10px;background:var(--primary-soft);font-size:18px}
+.patient-info-grid small{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.patient-info-grid b{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+
+/* summary cards */
+.analysis-stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.analysis-stats .stat-card{min-height:92px;padding:18px 20px;border:1px solid var(--surface-border,#e3eaf5);border-radius:16px;box-shadow:0 1px 2px rgba(16,32,74,.04),0 8px 22px rgba(16,32,74,.04)}
+.analysis-stats .stat-card small{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.analysis-stats .stat-card strong{font-size:16px;line-height:1.35}
+
+/* medical summary */
+.premium-analysis .summary p{max-width:78ch;margin:0 0 12px;font-size:15.5px;line-height:1.75;color:color-mix(in srgb,var(--text) 84%,transparent);overflow-wrap:anywhere}
+.premium-analysis .summary h3{margin:28px 0 8px;font-size:15px;color:var(--primary-dark)}
+.premium-analysis .summary .two-column-insights{gap:18px;margin-top:22px}
+.premium-analysis .summary .two-column-insights>div{padding:18px 20px;border-radius:14px;background:var(--gray-50)}
+.premium-analysis .summary .two-column-insights h3{margin-top:0}
+.insight-list{gap:9px;line-height:1.6;overflow-wrap:anywhere}
+.source-note{max-width:78ch}
+
+/* findings */
+.finding-list{gap:16px}
+.finding-card{padding:20px 22px;border:1px solid var(--gray-100);border-left:4px solid var(--blue-light);border-radius:14px;background:var(--white)}
+.finding-card.urgent{background:var(--white);box-shadow:inset 0 0 0 1px rgba(232,75,75,.18)}
+.finding-card h3{margin:4px 0;font-size:18px;line-height:1.35;color:var(--text)}
+.finding-card .finding-condition{font-size:14px;color:var(--gray-500)!important;font-weight:600}
+.finding-card p{max-width:78ch;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.finding-card h4{margin:18px 0 6px;font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--gray-500)}
+.evidence-list{padding-left:20px;gap:5px;line-height:1.6;overflow-wrap:anywhere}
+.finding-head{align-items:flex-start}
+
+/* values table */
+.values-table{min-width:620px}
+.values-table th{padding:11px 12px;background:var(--gray-50);border-bottom:1px solid var(--gray-100);font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+.values-table th:first-child{border-radius:10px 0 0 10px}.values-table th:last-child{border-radius:0 10px 10px 0}
+.values-table td{padding:13px 12px;line-height:1.45}.values-table td:first-child{font-weight:600}
+.values-table tbody tr:hover{background:var(--gray-50)}
+.values-table .row-high td:nth-child(2),.values-table .row-low td:nth-child(2),.values-table .row-abnormal td:nth-child(2){font-weight:700}
+.problem-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.problem-card{background:var(--white);border:1px solid var(--gray-100);border-left-width:4px;overflow-wrap:anywhere}
+
+/* sticky save bar must not sit under the floating chat button */
+.report-decision-bar{padding-right:84px}
+
+@media(max-width:900px){.premium-analysis .content-card,.premium-analysis .chart-card{padding:22px 20px}}
+@media(max-width:560px){
+  .patient-summary{padding:20px 18px}.premium-analysis .content-card,.premium-analysis .chart-card{padding:18px 16px;border-radius:16px}
+  .analysis-stats{grid-template-columns:1fr}.premium-analysis .summary p,.finding-card p{font-size:15px}
+  .finding-card{padding:16px}.report-decision-bar{padding-right:76px}
+}
+
+/* single-column layouts must be allowed to shrink below their content width (otherwise long text clips on phones) */
+.premium-analysis>*,.analysis-stats>*,.patient-info-grid>*,.two-column-insights>*,.three-column-insights>*,.meal-grid>*,.nutrition-grid>*{min-width:0}
+@media(max-width:750px){.analysis-grid{grid-template-columns:minmax(0,1fr)}.two-column-insights,.three-column-insights,.meal-grid,.nutrition-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.nutrition-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Spacing system: 8 (tight) / 12-16 (standard) / 20-24 (section) / 28-32 (major) ===== */
+.patient-summary{padding:20px 24px;margin-bottom:16px}
+.patient-info-grid{margin-top:14px;gap:10px}.patient-info-grid>div{padding:11px 14px}
+.analysis-stats{gap:12px;margin-bottom:16px}.analysis-stats .stat-card{min-height:0;padding:14px 18px}
+.premium-analysis{gap:16px;padding-bottom:32px}
+.premium-analysis .content-card,.premium-analysis .chart-card{padding:20px 24px}
+.premium-analysis h2{margin:0 0 10px;font-size:19px}
+.premium-analysis .chart-card h3{margin:0 0 8px}
+/* summary: tighter paragraphs, and columns no longer stretch to match the taller one (that left a blank panel) */
+.premium-analysis .summary p{max-width:96ch;margin:0 0 8px;line-height:1.65}
+.premium-analysis .summary h3{margin:16px 0 6px}
+.premium-analysis .summary .two-column-insights{gap:14px;margin-top:14px;align-items:start}
+.premium-analysis .summary .two-column-insights>div{padding:14px 18px}
+.insight-list{margin:6px 0 0;gap:6px;line-height:1.55}
+.source-note{margin:6px 0;line-height:1.5}
+/* findings */
+.finding-list{gap:12px}
+.finding-card{padding:14px 18px}
+.finding-card h3{margin:2px 0 2px;font-size:17px}
+.finding-card .finding-condition{margin:0 0 2px!important}
+.finding-card p{max-width:100ch;margin:6px 0;line-height:1.6}
+.finding-card h4{margin:12px 0 4px}
+.finding-card .evidence-list{margin:0}.evidence-list{gap:3px;line-height:1.55}
+.finding-head{gap:8px}
+.finding-tags{margin:0}
+/* values + out-of-range */
+.values-table td{padding:9px 12px}.values-table th{padding:9px 12px}
+.problem-grid{gap:10px}.problem-card{padding:12px 14px}.problem-card h3{margin:4px 0}
+.score-gauge{margin:12px auto}
+.meal-grid,.nutrition-grid{gap:10px}.meal-grid>div,.nutrition-grid>div{padding:10px 12px}
+.suggestion-card h3,.diet-card h3,.medical-recommendations h3{margin-top:14px}
+.report-decision-bar{margin:16px 0}
+.history-loading{min-height:0;padding:40px 0}
+@media(max-width:560px){
+  .premium-analysis .content-card,.premium-analysis .chart-card{padding:16px 14px}
+  .patient-summary{padding:16px 14px}.finding-card{padding:12px 14px}.premium-analysis{gap:12px}
+}
+
+/* ===== Compact ML model metrics ===== */
+.ml-metrics{padding-bottom:18px!important}
+.ml-metrics h2{display:flex;align-items:center;gap:8px;margin-bottom:2px!important}
+.mlm-sub{margin:0 0 12px;color:var(--gray-500);font-size:13px}
+.mlm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.mlm-card{padding:14px 16px;border:1px solid var(--gray-100);border-top:3px solid var(--primary);border-radius:14px;background:var(--white);box-shadow:0 1px 2px rgba(16,32,74,.04);min-width:0}
+.mlm-card:nth-child(2){border-top-color:var(--blue-light)}
+.mlm-card h3{margin:0 0 10px;font-size:15px;color:var(--text)}.mlm-card h3 small{font-weight:600;color:var(--gray-500);font-size:12px}
+.mlm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0}
+.mlm-grid>div{min-width:0}.mlm-grid dt{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--gray-500)}
+.mlm-grid dd{margin:2px 0 4px;font-size:18px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
+.mlm-bar{display:block;height:4px;border-radius:99px;background:var(--gray-100);overflow:hidden}.mlm-bar i{display:block;height:100%;border-radius:99px;background:var(--primary)}
+.mlm-card:nth-child(2) .mlm-bar i{background:var(--blue-light)}
+.mlm-note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--gray-50);border:1px solid var(--gray-100);color:var(--gray-500);font-size:12.5px;line-height:1.55}
+@media(max-width:420px){.mlm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Final polish: actions, lab table, filename, chat clearance ===== */
+.patient-summary h2{display:flex;align-items:center;gap:10px;font-size:clamp(18px,2.4vw,22px)}
+.patient-summary h2 svg{flex:none;color:var(--primary);font-size:1.1em}.patient-summary h2 span{min-width:0;overflow-wrap:anywhere}
+/* Save / Discard / Download PDF share one size, radius and type scale */
+.report-decision-bar button,.page-header .link-btn.primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:44px;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap}
+.report-decision-bar{gap:10px;border-radius:16px}
+.report-decision-bar .discard-btn{background:transparent}
+@media(max-width:560px){.report-decision-bar button{flex:1 1 auto}}
+/* lab results table: long names/units wrap, abnormal rows get a subtle marker instead of loud colour */
+.values-table td:first-child{min-width:150px;overflow-wrap:anywhere}.values-table td{overflow-wrap:anywhere}.values-table td:nth-child(2){min-width:96px}
+.values-table tr.row-high,.values-table tr.row-low,.values-table tr.row-abnormal{background:rgba(217,45,32,.045)}
+.values-table tr.row-high td:first-child,.values-table tr.row-low td:first-child,.values-table tr.row-abnormal td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
+.values-table tr.row-implausible td:first-child{box-shadow:inset 3px 0 0 #f2a93b}
+.values-table td small{display:block;margin-top:2px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .values-table tr.row-high,:root[data-theme="dark"] .values-table tr.row-low,:root[data-theme="dark"] .values-table tr.row-abnormal{background:rgba(255,107,95,.08)}
+:root[data-theme="dark"] .values-table tr.row-high td:first-child,:root[data-theme="dark"] .values-table tr.row-low td:first-child,:root[data-theme="dark"] .values-table tr.row-abnormal td:first-child{box-shadow:inset 3px 0 0 #ff8f86}
+/* the last card must never end under the floating chat button */
+.premium-analysis{padding-bottom:96px}
+.mlm-reason{display:block;margin-top:4px;font-size:12.5px;color:var(--gray-500)}
+/* ML Model Performance: charts */
+.mlm-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.mlm-charts>section{min-width:0;padding:14px 16px;border:1px solid var(--gray-100);border-radius:14px;background:var(--white);box-shadow:0 1px 2px rgba(16,32,74,.04)}
+.mlm-charts>section:nth-child(n+3){grid-column:1/-1}
+.mlm-charts h3{margin:0 0 8px;font-size:14px;color:var(--text)}.mlm-charts h3 small{font-weight:600;color:var(--gray-500);font-size:12px}
+.mlm-charts h4{margin:0 0 4px;font-size:13px;color:var(--gray-500)}
+.mlm-cms,.mlm-tv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.mlm-tv>div{min-width:0}
+.mlm-cm{margin:0;min-width:0}.mlm-cm figcaption{font-size:13px;font-weight:700;color:var(--gray-500);margin-bottom:4px}
+.mlm-cm table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;text-align:center;font-size:11px}
+.mlm-cm th{font-weight:700;color:var(--gray-500);padding:3px;font-size:11px;overflow-wrap:anywhere}
+.mlm-cm td{border-radius:8px;padding:10px 4px;border:1px solid var(--gray-100)}.mlm-cm td b{display:block;font-size:20px;color:var(--text)}.mlm-cm td small{color:var(--text);opacity:.8}
+.mlm-hint{margin:6px 0 0;font-size:12px;color:var(--gray-500)}
+@media(max-width:900px){.mlm-charts{grid-template-columns:minmax(0,1fr)}}
+.mlm-charts{align-items:start}.mlm-cm thead td{border:0;background:none;padding:0}
+/* ML Model Performance: minimal layout */
+.mlm-headline{display:flex;align-items:center;gap:14px;margin:4px 0 8px}.mlm-headline strong{font-size:34px;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
+.mlm-headline b{display:block;font-size:14px;color:var(--text)}.mlm-headline small{display:block;margin-top:2px;font-size:12.5px;color:var(--gray-500);line-height:1.45}
+.mlm-chart{min-width:0;margin:6px 0 2px}
+.mlm-models{margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--gray-500)}.mlm-models span{font-weight:400}
+.mlm-base{margin:8px 0 0;font-size:12.5px;color:var(--gray-500)}
+/* Medical Summary: primary suspected condition first */
+.primary-condition{margin:6px 0 16px;padding:16px 18px;border:1px solid var(--gray-100);border-left:4px solid var(--primary);border-radius:14px;background:var(--gray-50);min-width:0}
+.primary-condition.undetermined{border-left-color:var(--gray-300)}
+.pc-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--gray-500)}
+.pc-name{margin:6px 0 8px;font-size:24px;line-height:1.25;color:var(--primary-dark);overflow-wrap:anywhere}.pc-name.pc-none{font-size:18px;color:var(--text)}
+.pc-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pc-why{margin:0 0 10px;line-height:1.6;color:var(--text)}
+.primary-condition h4{margin:14px 0 8px;font-size:13px;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px}
+.pc-values{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pc-values li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid var(--gray-100);border-radius:10px;background:var(--white)}
+.pc-values b{color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pc-test{font-weight:600;overflow-wrap:anywhere}.pc-range{font-size:12.5px;color:var(--gray-500);overflow-wrap:anywhere}
+.pc-others{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.5}.pc-others span{color:var(--gray-500)}
+.pc-also{margin:10px 0 0;font-size:13px;color:var(--gray-500)}
+@media(max-width:640px){.pc-values li{grid-template-columns:minmax(0,1fr) auto}.pc-values .pc-range{grid-column:1/-1}.pc-name{font-size:20px}}
+.content-card.summary .primary-condition .pc-name{margin:6px 0 8px;font-size:24px;line-height:1.25;color:var(--primary-dark)}
+.content-card.summary .primary-condition .pc-name.pc-none{font-size:18px;color:var(--text)}
+.content-card.summary .primary-condition h4{margin:14px 0 8px;font-size:13px}
+.pc-values .status-chip{justify-self:start}
+@media(max-width:640px){.content-card.summary .primary-condition .pc-name{font-size:20px}}
+/* Performance Metrics (real-world evaluation) */
+.pm-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.pm-group{min-width:0;padding:14px 16px;border:1px solid var(--gray-100);border-radius:14px;background:var(--white)}
+.content-card.perf-metrics .pm-group h3{margin:0 0 10px;font-size:14px;color:var(--text)}
+.pm-group dl{margin:0;display:grid;gap:12px}
+.pm-row{min-width:0}.pm-row dt{font-size:12.5px;font-weight:600;color:var(--gray-500);line-height:1.35}
+.pm-row dd{margin:2px 0 4px;font-size:22px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
+.pm-row small{display:block;margin-top:4px;font-size:12px;color:var(--gray-500)}
+.pm-na dd{font-size:14px;font-weight:600;color:var(--gray-500)}
+@media(max-width:900px){.pm-groups{grid-template-columns:minmax(0,1fr)}}
+.review-chip{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--gray-500);line-height:1.35;overflow-wrap:anywhere}
+/* Patient summary: the patient's name is the heading; the file name is a labelled secondary line */
+.patient-file{display:flex;align-items:center;gap:6px;margin:4px 0 0;font-size:12.5px;color:var(--gray-500);min-width:0}.patient-file span{overflow-wrap:anywhere;min-width:0}
+/* Unclassified results: on a phone the Status column scrolls out of view, so the explanation is also shown under the test name (one copy at a time). */
+.values-table td small.unclassified-note-compact{display:none}
+@media(max-width:700px){.values-table td small.unclassified-note-compact{display:block}.values-table td small.unclassified-note-wide{display:none}}

@@ -27,7 +27,7 @@ function ChatPanel({ compact = false, onClose }) {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState('');
-  const endRef = useRef(null);
+  const listRef = useRef(null);
   const mounted = useRef(false);
   const streamingTimer = useRef(null);
   const recognition = useRef(null);
@@ -49,7 +49,10 @@ function ChatPanel({ compact = false, onClose }) {
 
   useEffect(() => {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(messages));
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Follow the newest message by scrolling the message list itself. scrollIntoView() on a marker element also scrolls every scrollable ancestor, including the
+    // page, which on a phone pushed the page title up under the fixed top strip on load. The list already has `scroll-behavior: smooth` in CSS.
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages, loading]);
 
   const speakReply = useCallback((text, replyLanguage) => speak(text, replyLanguage, {
@@ -59,9 +62,9 @@ function ChatPanel({ compact = false, onClose }) {
 
   const stopVoice = () => { stopSpeaking(); setSpeaking(false); };
 
-  const addStreamedReply = useCallback(async (text, replyLanguage) => {
+  const addStreamedReply = useCallback(async (text, replyLanguage, label = null) => {
     if (!mounted.current) return;
-    setMessages((current) => [...current, { id: Date.now(), role: 'assistant', text, language: replyLanguage, time: timeLabel() }]);
+    setMessages((current) => [...current, { id: Date.now(), role: 'assistant', text, language: replyLanguage, label, time: timeLabel() }]);
     speakReply(text.replace(/[#*_`]/g, ''), replyLanguage);
   }, [speakReply]);
 
@@ -86,11 +89,17 @@ function ChatPanel({ compact = false, onClose }) {
       const replyLanguage = response.data?.language || detectLanguage(reply);
       if (mounted.current) {
         setLoading(false);
-        await addStreamedReply(reply, replyLanguage);
+        await addStreamedReply(reply, replyLanguage, response.data?.label || null);
       }
     } catch (error) {
       // A handled "AI unavailable" answer from the backend is a warning; anything else (network, crash) is an error.
-      (String(error.response?.data?.code || '').startsWith('AI_') ? console.warn : console.error)(`[chat:${requestId}] Frontend chat failed`, { message: error.message, status: error.response?.status, data: error.response?.data });
+      (String(error.response?.data?.code || '').startsWith('AI_') ? console.warn : console.error)(`[chat:${requestId}] Frontend chat failed`, {
+        status: error.response?.status,
+        code: error.response?.data?.code,
+        diagnostic: error.response?.data?.diagnostic,
+        requestId: error.response?.data?.requestId || requestId,
+        networkCode: error.code,
+      });
       const fallback = !navigator.onLine
         ? (detected === 'te' ? 'ఇంటర్నెట్ కనెక్షన్ లేదు. కనెక్షన్ వచ్చిన తర్వాత మళ్లీ ప్రయత్నించండి.' : 'You appear to be offline. Please reconnect and try again.')
         : error.response?.data?.message || chatFallback(detected);
@@ -117,7 +126,7 @@ function ChatPanel({ compact = false, onClose }) {
   return <section className={`chat-card ${compact ? 'compact-chat' : ''} ${speaking ? 'is-speaking' : ''}`}>
     <div className="chat-title"><span><FaRobot /></span><div><h3>Nova Assistant</h3><small><i /> System Online</small></div><select aria-label="Voice language" value={language} onChange={(event) => setLanguage(event.target.value)}>{Object.entries(languages).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select>{onClose && <button className="chat-close" onClick={onClose} aria-label="Close chat">×</button>}</div>
     {speaking && <button className="stop-speaking" onClick={stopVoice}><FiSquare /> Stop speaking</button>}
-    <div className="messages" aria-live="polite">{messages.map((message, index) => <div key={message.id || `${message.time}-${index}`} className={`message ${message.role}${message.error ? ' error' : ''}`} role={message.error ? 'alert' : undefined}><div className="bubble">{message.role==='assistant'?<MarkdownMessage text={message.text}/>:<p>{message.text}</p>}<small>{message.time}</small></div>{message.role === 'assistant' && message.text && !message.error && <button onClick={() => speakReply(message.text.replace(/[#*_`]/g,''), message.language)} aria-label="Read response"><FiVolume2 /></button>}</div>)}{loading && <div className="message assistant thinking"><div className="bubble"><span /><span /><span /></div></div>}<div ref={endRef} /></div>
+    <div className="messages" aria-live="polite" ref={listRef}>{messages.map((message, index) => <div key={message.id || `${message.time}-${index}`} className={`message ${message.role}${message.error ? ' error' : ''}`} role={message.error ? 'alert' : undefined}><div className="bubble">{message.label && <small className="message-source-label">{message.label}</small>}{message.role==='assistant'?<MarkdownMessage text={message.text}/>:<p>{message.text}</p>}<small>{message.time}</small></div>{message.role === 'assistant' && message.text && !message.error && <button onClick={() => speakReply(message.text.replace(/[#*_`]/g,''), message.language)} aria-label="Read response"><FiVolume2 /></button>}</div>)}{loading && <div className="message assistant thinking"><div className="bubble"><span /><span /><span /></div></div>}</div>
     {voiceError && <p className="voice-error">{voiceError}</p>}
     <div className="chat-input"><button className={listening ? 'recording' : ''} onClick={listen} aria-label={listening ? 'Stop listening' : 'Start voice input'}><FiMic /></button><input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') send(); }} placeholder={listening ? 'Listening...' : language === 'te' ? 'ఆరోగ్య ప్రశ్న అడగండి...' : 'Ask anything...'} /><button onClick={() => send()} disabled={loading || !input.trim()} aria-label="Send message"><FiSend /></button></div>
   </section>;

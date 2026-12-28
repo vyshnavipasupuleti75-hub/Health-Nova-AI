@@ -6,3 +6,5 @@ export const getReport=(id,config)=>api.get(`/reports/${id}`,config);
 export const saveReport=id=>api.patch(`/reports/${id}/save`);
 export const deleteReport=id=>api.delete(`/reports/${id}`);
 export const getReportSummary=(config)=>api.get('/reports/summary',config);
+export const getModelPerformance=(config)=>api.get('/reports/ml/model-performance',config);
+export const getEvaluationSummary=(config)=>api.get('/reports/evaluation-summary',config);

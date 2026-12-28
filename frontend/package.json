@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/modelPerformance.test.js tests/profileSettings.test.js tests/reportUi.test.js tests/performanceMetrics.test.js tests/aiStatus.test.js tests/patientName.test.js tests/researchPredictions.test.js"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "5.3.1",
     "@vitejs/plugin-react": "latest",
     "axios": "latest",
     "react": "^19.0.0",

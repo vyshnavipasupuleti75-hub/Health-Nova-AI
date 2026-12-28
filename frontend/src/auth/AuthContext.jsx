@@ -40,6 +40,15 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    const expireSession = () => {
+      clearUserSessionData();
+      setUser(null);
+    };
+    window.addEventListener('healthnova:session-expired', expireSession);
+    return () => window.removeEventListener('healthnova:session-expired', expireSession);
+  }, []);
+
   // The theme follows the signed-in user's saved setting; signed-out pages use the light theme.
   // Skip the fade while the session is still being restored so the first paint does not animate.
   // authLoading is true only until the saved JWT has been checked; the startup intro timing lives in App.

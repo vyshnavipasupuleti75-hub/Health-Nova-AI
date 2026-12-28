@@ -82,4 +82,6 @@
 :root[data-theme="dark"] .chat-card{background:#0c1431}
 :root[data-theme="dark"] .messages{background:#080e24}
 :root[data-theme="dark"] .primary-btn:disabled{opacity:1;background:rgba(110,168,255,.16);color:#9fb0d6;box-shadow:none}
-:root[data-theme="dark"] .report-decision-bar{background:rgba(9,14,34,.96)}
+:root[data-theme="dark"] .report-decision-bar{background:var(--surface-solid)}
+/* Dark strip behind the floating menu button on phones and tablets (see dashboard.css). */
+@media screen and (max-width:1050px){:root[data-theme="dark"] .app-shell::before{background:var(--surface-solid);border-bottom:1px solid var(--surface-border)}}

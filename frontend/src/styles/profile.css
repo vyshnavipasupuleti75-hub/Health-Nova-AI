@@ -1,3 +1,77 @@
 .profile-form-card{max-width:1050px;background:rgba(255,255,255,.95);border:1px solid rgba(198,218,246,.8);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}.profile-banner{display:flex;align-items:center;gap:24px;padding:32px;background:linear-gradient(135deg,#e8f2ff,rgba(255,255,255,.9))}.profile-photo{position:relative;flex:none}.large-avatar,.profile-photo img{width:104px;height:104px;border-radius:50%;object-fit:cover}.large-avatar{margin:0}.profile-photo i{position:absolute;right:1px;bottom:3px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:white;border:3px solid white}.profile-picture-actions{display:grid;gap:4px}.profile-picture-actions h2{margin:0}.profile-picture-actions p{margin:0;color:var(--gray-500);text-transform:capitalize}.profile-picture-actions small{color:var(--gray-500)}.profile-picture-actions>div{display:flex;gap:10px;margin-top:12px}.photo-action{width:auto;padding:11px 18px}.remove-photo{color:var(--danger);border-color:#efb2ad}.profile-form-card form{padding:32px;display:grid;gap:24px}.profile-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.profile-field{display:grid;gap:8px}.profile-field>span{font-size:13px;font-weight:800;color:#344262}.profile-field>div{display:flex;align-items:flex-start;gap:11px;min-height:54px;padding:15px;border:1px solid #d7deea;border-radius:12px;background:white}.profile-field>div:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}.profile-field svg{margin-top:2px;color:var(--primary);font-size:18px;flex:none}.profile-field input,.profile-field select,.profile-field textarea{width:100%;border:0;outline:0;resize:vertical;background:transparent;color:var(--text)}.profile-status{padding:12px;border-radius:10px;background:var(--primary-soft)}.save-profile{width:max-content}@media(max-width:700px){.profile-banner{align-items:flex-start;padding:22px}.large-avatar,.profile-photo img{width:82px;height:82px}.profile-picture-actions>div{flex-direction:column}.photo-action{width:100%}.profile-form-card form{padding:22px}.profile-fields-grid{grid-template-columns:1fr}.save-profile{width:100%}}@media(max-width:480px){.profile-banner{display:grid}.profile-picture-actions{width:100%}}
 .profile-photo img{display:block;object-position:center;background:var(--gray-100)}.photo-pending{color:#9a5c00;font-weight:700}.profile-status.error-text{background:#fef3f2;color:#b42318;font-size:inherit}
 .profile-photo{width:max-content}.outline-btn.remove-photo{color:var(--danger);white-space:nowrap}.photo-action{white-space:nowrap}
+
+/* ===== Profile polish ===== */
+.profile-form-card{max-width:980px;border-radius:20px;background:var(--surface,#fff);border:1px solid var(--surface-border,#e3eaf5);box-shadow:0 1px 2px rgba(16,32,74,.04),0 12px 34px rgba(16,32,74,.06)}
+.profile-banner{padding:24px 28px;gap:22px;border-bottom:1px solid var(--gray-100)}
+.profile-photo{position:relative}.profile-photo .pf-cam{position:absolute;right:-2px;bottom:2px;width:34px;height:34px;padding:0;border:3px solid var(--white,#fff);border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;cursor:pointer;font-size:15px;transition:transform .15s ease}.profile-photo .pf-cam:hover:not(:disabled){transform:scale(1.08)}.profile-photo .pf-cam:focus-visible,.profile-field input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.profile-picture-actions h2{font-size:22px;overflow-wrap:anywhere}
+.profile-picture-actions>div{flex-wrap:wrap;margin-top:12px}
+.photo-action,.outline-btn.remove-photo{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;padding:9px 16px;font-size:14px;border-radius:10px}
+.outline-btn.remove-photo:disabled{opacity:.5;cursor:not-allowed}
+.profile-form-card form{padding:22px 28px 26px;gap:20px}
+.pf-legend{margin:0;font-size:13px;color:var(--gray-500)}
+.req{color:var(--danger);font-style:normal;font-weight:800}.opt{margin-left:8px;font-size:11px;font-weight:600;color:var(--gray-500);letter-spacing:.2px}
+.pf-section{margin:0;padding:18px 20px 20px;border:1px solid var(--gray-100);border-radius:16px;background:var(--gray-50);min-width:0}
+.pf-section legend{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:14px;font-weight:800;color:var(--primary-dark)}.pf-section legend svg{color:var(--primary)}
+.profile-fields-grid{gap:16px 18px;margin-top:4px}
+.profile-field{min-width:0;gap:6px}.profile-field.wide{grid-column:1/-1}
+.profile-field>label{font-size:13px;font-weight:700;color:var(--text)}
+.profile-field>div.pf-control{min-height:48px;padding:12px 14px;border:1px solid var(--input-border,#d3dbe8);border-radius:12px;background:var(--input-bg,#fff);align-items:center;transition:border-color .15s,box-shadow .15s}
+.profile-field>div.pf-control:hover{border-color:var(--blue-light)}
+.profile-field.wide>div.pf-control,.profile-field textarea{align-items:flex-start}
+.profile-field>div.pf-control:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.profile-field.has-error>div.pf-control{border-color:var(--danger);box-shadow:0 0 0 3px rgba(217,45,32,.1)}
+.profile-field input,.profile-field select,.profile-field textarea{min-width:0;font:inherit;font-size:15px;line-height:1.4}
+.profile-field input[readonly]{color:var(--gray-500);cursor:default}
+.profile-field select{cursor:pointer}.profile-field textarea{min-height:72px;padding:0}
+.profile-field svg{align-self:center}.profile-field textarea~*{align-self:flex-start}
+.pf-hint,.pf-error{margin:0;font-size:12.5px;line-height:1.4}.pf-hint{color:var(--gray-500)}
+.pf-error{display:flex;align-items:flex-start;gap:5px;color:var(--danger);font-weight:600}.pf-error svg{flex:none;margin-top:2px;font-size:14px;color:var(--danger)}
+.pf-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:4px}
+.pf-feedback{flex:1 1 260px;min-width:0}.pf-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.pf-unsaved{margin:0;font-size:13px;font-weight:600;color:#9a5c00}
+.profile-status{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.45;background:var(--primary-soft);color:var(--primary-dark)}.profile-status svg{flex:none;margin-top:2px}
+.profile-status.success-text{background:rgba(24,169,132,.12);color:#0a7a5f}.profile-status.error-text{background:#fef3f2;color:#b42318}
+.save-profile{width:auto;min-width:190px;padding:12px 22px}.pf-discard{padding:12px 18px;border-radius:12px}
+.save-profile:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+@media(max-width:700px){
+  .profile-banner{padding:20px 18px}.profile-form-card form{padding:18px 16px 22px}.pf-section{padding:14px 14px 16px}
+  .profile-fields-grid{grid-template-columns:minmax(0,1fr)}.profile-field.wide{grid-column:auto}
+  .pf-buttons{width:100%}.pf-buttons>button{flex:1}.save-profile{min-width:0}.photo-action,.outline-btn.remove-photo{flex:1}
+}
+@media(max-width:480px){.profile-banner{display:grid;justify-items:start}.profile-picture-actions{width:100%}.profile-picture-actions>div{flex-direction:row}}
+
+/* dark mode */
+:root[data-theme="dark"] .profile-banner{border-bottom-color:var(--surface-border)}
+:root[data-theme="dark"] .profile-photo .pf-cam{border-color:var(--surface-solid);background:var(--fill)}
+:root[data-theme="dark"] .pf-section{background:rgba(148,170,220,.05);border-color:var(--surface-border)}
+:root[data-theme="dark"] .pf-section legend{color:#a9c9ff}
+:root[data-theme="dark"] .profile-field>label{color:#dbe4fb}
+:root[data-theme="dark"] .profile-field input[readonly]{color:var(--gray-500)}
+:root[data-theme="dark"] .profile-field.has-error>div.pf-control{border-color:#ff8f86;box-shadow:0 0 0 3px rgba(255,107,95,.16)}
+:root[data-theme="dark"] .pf-error,:root[data-theme="dark"] .pf-error svg,:root[data-theme="dark"] .req{color:#ff9d95}
+:root[data-theme="dark"] .profile-status.success-text{background:rgba(67,211,171,.12);color:#6fe3c0}
+:root[data-theme="dark"] .profile-status{color:#cfe0ff}:root[data-theme="dark"] .profile-status.error-text{color:#ffb7b0}
+:root[data-theme="dark"] .pf-unsaved{color:#f7cd74}
+:root[data-theme="dark"] .profile-field select option{background:#0f1733;color:var(--text)}
+
+/* ===== Profile polish, round 2 (alignment fixes found in the visual review) ===== */
+.profile-picture-actions .photo-action,.profile-picture-actions .remove-photo{width:auto;flex:0 0 auto}
+.profile-picture-actions>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.profile-field{display:grid;align-content:start;align-self:start}
+.profile-field>div.pf-control{align-self:start}
+.pf-control:has(textarea) svg{align-self:flex-start;margin-top:3px}
+.profile-fields-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pf-buttons .save-profile{width:auto}.pf-buttons{justify-content:flex-end;flex-wrap:nowrap}
+@media(max-width:900px){.profile-fields-grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .profile-fields-grid.cols-3{grid-template-columns:minmax(0,1fr)}
+  .profile-picture-actions .photo-action,.profile-picture-actions .remove-photo{flex:1 1 auto}
+  .pf-buttons{width:100%}.pf-buttons .save-profile,.pf-buttons .pf-discard{flex:1}
+}
+
+/* disabled primary buttons must look disabled in dark mode too (Save Profile / Save Settings) */
+:root[data-theme="dark"] .primary-btn:disabled{background:rgba(110,168,255,.16)!important;color:#9fb0d6!important;box-shadow:none!important;opacity:.85;cursor:not-allowed}
+/* (an existing dark rule with higher specificity was overriding the intended disabled look app-wide) */

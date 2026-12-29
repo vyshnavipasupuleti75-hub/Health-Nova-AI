@@ -9,8 +9,11 @@ import userRoutes from './routes/userRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import researchPredictionRoutes from './routes/researchPredictionRoutes.js';
+import readinessRoutes from './routes/readinessRoutes.js';
 import { startNotificationScheduler } from './services/notificationScheduler.js';
 import errorHandler from './middleware/errorHandler.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(backendDirectory, '.env') });
@@ -39,13 +42,20 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json({ limit: '1mb' }));
-app.use('/uploads', express.static(path.join(backendDirectory, 'uploads')));
+// Sensitive uploads are served only by authenticated, ownership-checked API routes.
+app.use('/api/auth/login', createRateLimiter({ windowMs: 15 * 60_000, max: 10, code: 'LOGIN_RATE_LIMIT' }));
+app.use('/api/auth/register', createRateLimiter({ windowMs: 60 * 60_000, max: 8, code: 'REGISTER_RATE_LIMIT' }));
+app.use('/api/auth/google', createRateLimiter({ windowMs: 15 * 60_000, max: 10, code: 'GOOGLE_AUTH_RATE_LIMIT' }));
+app.use('/api/chat', createRateLimiter({ windowMs: 60_000, max: 30, code: 'CHAT_RATE_LIMIT' }));
+app.use('/api/reports/upload', createRateLimiter({ windowMs: 60_000, max: 10, code: 'UPLOAD_RATE_LIMIT' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'Health-Nova-AI API' }));
+app.use('/api', readinessRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/research-predictions', researchPredictionRoutes);
 app.use(errorHandler);
 
 const port = process.env.PORT || 5000;

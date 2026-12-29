@@ -1,0 +1,13 @@
+# Pinned to the versions the shipped model artifact was trained and tested with.
+# Model artifacts are Python pickles: only load artifacts you trained yourself.
+scikit-learn==1.9.1
+xgboost==3.4.1
+pandas==3.0.6
+numpy>=2.0
+joblib>=1.4
+fastapi==0.143.3
+python-multipart==0.0.37
+uvicorn>=0.30
+pydantic>=2.7
+httpx>=0.27
+pytest>=8.0

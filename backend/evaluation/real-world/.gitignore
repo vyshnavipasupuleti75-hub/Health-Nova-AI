@@ -1,0 +1,2 @@
+# Reports, labels and results can contain (de-identified) health data: never commit them.
+data/

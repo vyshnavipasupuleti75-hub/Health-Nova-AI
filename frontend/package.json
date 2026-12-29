@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/modelPerformance.test.js tests/profileSettings.test.js tests/reportUi.test.js tests/performanceMetrics.test.js tests/aiStatus.test.js tests/patientName.test.js tests/researchPredictions.test.js"
+    "test": "node --test tests/modelPerformance.test.js tests/profileSettings.test.js tests/reportUi.test.js tests/performanceMetrics.test.js tests/aiStatus.test.js tests/patientName.test.js tests/researchPredictions.test.js tests/researchPredictions.interaction.test.js tests/skinLesionResearch.test.js"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
@@ -21,5 +21,10 @@
     "recharts": "latest",
     "three": "^0.186.1",
     "vite": "latest"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.3.0"
   }
 }

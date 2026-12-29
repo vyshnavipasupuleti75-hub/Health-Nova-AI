@@ -90,13 +90,38 @@ export function getChatReply(message, requestedLanguage, history=[]) {
   const text = isFollowUp&&previousUserMessage?`${previousUserMessage} ${originalText}`:originalText;
   const language = detectLanguage(text) === 'te' ? 'te' : requestedLanguage === 'te' ? 'te' : 'en';
   const lower = text.toLowerCase();
-  const urgent = /chest pain|can.?t breathe|unconscious|stroke|suicide|emergency|ఛాతి నొప్పి|శ్వాస ఇబ్బంది|స్పృహ/.test(lower);
+  if (/^(hi|hello|hey)[!.\s]*$/i.test(originalText)) return {
+    reply: language === 'te' ? 'హాయ్! 👋 నేను నోవా, మీ HealthNova AI సహాయకుడిని. ఈ రోజు మీకు ఎలా సహాయం చేయగలను?' : "Hi! 👋 I'm Nova, your HealthNova AI assistant. How can I help you today?",
+    language,
+  };
+  const urgent = /chest pain|heart pain|heart attack|chest pressure|chest tightness|shortness of breath|difficulty breathing|cannot breathe|can.?t breathe|unconscious|stroke|suicide|emergency|ఛాతి నొప్పి|గుండె నొప్పి|శ్వాస ఇబ్బంది|శ్వాస తీసుకోలేక|స్పృహ/.test(lower);
   if (urgent) return language === 'te'
     ? {reply:'ఇది అత్యవసర పరిస్థితి కావచ్చు. వెంటనే స్థానిక అత్యవసర సేవలను సంప్రదించండి. ఈ చాట్‌పై మాత్రమే ఆధారపడవద్దు.',language}
     : {reply:'This may be an emergency. Contact local emergency services immediately. Do not rely only on this chat.',language};
+  if (/hair fall|hair loss|జుట్టు రాల/.test(lower)) return language === 'te'
+    ? {reply:'జుట్టు రాలడానికి ఒత్తిడి, అనారోగ్యం, హార్మోన్ మార్పులు, పోషక లోపాలు లేదా కొన్ని మందులు కారణం కావచ్చు. మృదువైన జుట్టు సంరక్షణ పాటించండి; తీవ్రమైన లేదా కొనసాగుతున్న సమస్యకు వైద్యుడు లేదా చర్మవ్యాధి నిపుణుడిని సంప్రదించండి. కారణాన్ని పరీక్షించకుండా సప్లిమెంట్లు లేదా మందులు ప్రారంభించవద్దు.', language}
+    : {reply:'Hair fall can be related to stress, recent illness, hormonal changes, nutrition, scalp conditions, or medicines. Use gentle hair care and avoid tight hairstyles. If it is sudden, patchy, severe, or persistent, consult a clinician or dermatologist to check the cause before starting supplements or treatment.', language};
+  if (/goodbye|bye\b|see you|వీడ్కోలు|మళ్లీ కలుద్దాం/.test(lower)) return { reply: language === 'te' ? 'వీడ్కోలు! జాగ్రత్తగా ఉండండి. మళ్లీ సహాయం కావాలంటే అడగండి.' : 'Goodbye! Take care, and feel free to come back whenever you need help.', language };
   const catalog = language === 'te' ? telugu : english;
-  let reply=choose(catalog[topicFor(lower, language === 'te')], text);
+  // Classify the words the user typed; reply language can still be selected separately.
+  let reply=choose(catalog[topicFor(lower, detectLanguage(text) === 'te')], text);
   const previousAssistant=[...history].reverse().find(item=>item?.role==='assistant'&&item.text)?.text;
   if(previousAssistant===reply)reply=language==='te'?`ఇదే విషయాన్ని మరోలా చెప్పాలంటే: ${reply}`:`Here’s another way to frame it: ${reply}`;
   return { reply, language };
+}
+
+const emergencyHealthQuestion = (text) => /chest pain|heart pain|heart attack|chest pressure|chest tightness|shortness of breath|difficulty breathing|cannot breathe|can.?t breathe|unconscious|stroke|severe bleeding|suicide|ఛాతి నొప్పి|గుండె నొప్పి|శ్వాస ఇబ్బంది|శ్వాస తీసుకోలేక|స్పృహ/.test(text.toLowerCase());
+const supportedHealthTopics = new Set(['diet', 'exercise', 'medicine', 'firstAid', 'mentalHealth', 'pregnancy', 'childHealth', 'elderCare', 'diabetes', 'heart', 'pressure', 'report', 'symptoms', 'lifestyle']);
+
+// Only return established, reviewed topic guidance. Unknown requests are left to
+// the caller to report as unsupported instead of receiving an unrelated canned answer.
+export function getRuleBasedHealthFallback(message, requestedLanguage = 'en') {
+  const text = String(message || '').trim();
+  if (!text) return null;
+  const language = detectLanguage(text) === 'te' || requestedLanguage === 'te' ? 'te' : 'en';
+  const lower = text.toLowerCase();
+  const isHairFall = /hair\s*fall|hair\s*loss|alopecia|జుట్టు రాల/.test(lower);
+  const topic = topicFor(lower, detectLanguage(text) === 'te');
+  if (!emergencyHealthQuestion(lower) && !isHairFall && !supportedHealthTopics.has(topic)) return null;
+  return { ...getChatReply(text, language), provider: 'local-fallback', complete: true };
 }

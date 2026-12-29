@@ -2,7 +2,7 @@
 
 ## Current status (checked October 2026)
 
-- **No datasets or trained models are in this repository**, and none were before this change.
+- and none were before this change.
   The old "analysis" was a hardcoded example object (`createDemoAnalysis`), not a model.
 - The analysis now uses a **rule and reference-range engine** (`services/clinicalRules.js`),
   based on published clinical guideline thresholds, plus an optional Gemini explanation.

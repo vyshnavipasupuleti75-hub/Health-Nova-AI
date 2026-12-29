@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "ilpd-liver-pattern-v1",
+      "diseaseArea": "liver-pattern",
+      "modelVersion": "1.0.0+b58b3c856a52",
+      "datasetId": "uci-ilpd-225",
+      "task": "Coarse ILPD liver-patient versus non-liver-patient pattern classification",
+      "status": "experimental-research-only",
+      "artifactDirectory": "1.0.0-b58b3c856a52",
+      "clinicalDiagnosticUse": false
+    }
+  ]
+}

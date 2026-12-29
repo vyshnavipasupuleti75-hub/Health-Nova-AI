@@ -1,30 +1,5 @@
-import dns from 'dns';
 import mongoose from 'mongoose';
-
-const atlasSrvName = (uri) => {
-  const match = uri.match(/^mongodb\+srv:\/\/[^@]+@([^/?]+)/i);
-  return match ? `_mongodb._tcp.${match[1]}` : null;
-};
-
-async function ensureAtlasDns(uri) {
-  const srvName = atlasSrvName(uri);
-  if (!srvName) return;
-  try {
-    await dns.promises.resolveSrv(srvName);
-  } catch (error) {
-    if (!['ECONNREFUSED', 'ETIMEOUT', 'ESERVFAIL'].includes(error.code)) throw error;
-    const resolver = new dns.promises.Resolver();
-    resolver.setServers(['8.8.8.8', '1.1.1.1']);
-    const timeout = setTimeout(() => resolver.cancel(), 5000);
-    try {
-      await resolver.resolveSrv(srvName);
-      dns.setServers(['8.8.8.8', '1.1.1.1']);
-      console.log('Using public DNS fallback for MongoDB Atlas');
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-}
+import dns from 'node:dns';
 
 const RETRY_DELAY_MS = 15000;
 
@@ -38,13 +13,27 @@ function describeFailure(error) {
   return 'Check Atlas Network Access, Database Access credentials, DNS connectivity, and MONGO_URI in backend/.env.';
 }
 
+function configureDnsFallback() {
+  const servers = dns.getServers();
+  if (!servers.includes('127.0.0.1')) return;
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+  console.warn('Node DNS is configured to use loopback; using the Atlas DNS fallback for SRV/TXT resolution.');
+}
+
+function safeErrorMessage(error) {
+  return String(error?.message || 'Unknown MongoDB connection error')
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi, 'mongodb+srv://[REDACTED]')
+    .replace(/[A-Za-z0-9._%+-]+:[^@\s/]+@/g, '[REDACTED]@');
+}
+
 export default async function connectDB() {
   try {
-    await ensureAtlasDns(process.env.MONGO_URI);
+    configureDnsFallback();
     await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     console.log('MongoDB connected');
   } catch (error) {
-    console.error(`MongoDB connection error: ${error.message}`);
+    console.error('MongoDB connection attempt failed.');
+    console.error(`MongoDB error ${error?.name || 'Error'} (${error?.code || 'NO_CODE'}): ${safeErrorMessage(error)}`);
     console.error(describeFailure(error));
     console.error(`Retrying MongoDB connection in ${RETRY_DELAY_MS / 1000}s...`);
     setTimeout(connectDB, RETRY_DELAY_MS);

@@ -1,0 +1,410 @@
+{
+  "generatedAt": "2026-10-19T09:16:20+00:00",
+  "dataset": "ILPD (UCI #225), duplicates removed",
+  "developmentRows": 456,
+  "evaluation": "nested repeated stratified CV (outer 5 folds x 2 repeats, inner 3-fold grid search on ROC-AUC) on train+validation; test split untouched",
+  "majorityClassAccuracy": 0.7127192982456141,
+  "targetAccuracy": 0.92,
+  "bestMeanAccuracyAcrossModels": 0.7104634495938844,
+  "targetReached": false,
+  "audit": {
+    "rowsRaw": 583,
+    "rowsAfterDedupe": 570,
+    "exactDuplicateRows": 13,
+    "duplicateFeatureRowsWithConflictingLabels": 0,
+    "nearDuplicateRowsAfterRounding": 13,
+    "missingValues": {
+      "ag_ratio_reported": 4
+    },
+    "classCounts": {
+      "liverPatient": 406,
+      "nonLiverPatient": 164
+    },
+    "majorityClassShare": 0.712280701754386,
+    "splitOverlap": {
+      "trainVsValidation": 0,
+      "trainVsTest": 0,
+      "validationVsTest": 0
+    },
+    "patientIdentifierAvailable": false,
+    "leakageNotes": [
+      "No patient identifier in ILPD: patient-level overlap between splits cannot be ruled out or measured.",
+      "Imputation medians and scaling are fitted inside the pipeline on training rows only.",
+      "The test split is not used by this script."
+    ]
+  },
+  "models": {
+    "Logistic regression": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.6271739130434782,
+          "std": 0.056978113323840916
+        },
+        "balancedAccuracy": {
+          "mean": 0.6760683760683761,
+          "std": 0.06378566810872051
+        },
+        "precision": {
+          "mean": 0.8740091829044421,
+          "std": 0.0645012996002771
+        },
+        "recall": {
+          "mean": 0.5615384615384615,
+          "std": 0.0738621777486634
+        },
+        "specificity": {
+          "mean": 0.7905982905982907,
+          "std": 0.11939497588490179
+        },
+        "f1": {
+          "mean": 0.6799477815265809,
+          "std": 0.05868462359785775
+        },
+        "rocAuc": {
+          "mean": 0.7318781503396888,
+          "std": 0.06603303513819547
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.6973960821786909,
+          "std": 0.02700807039932023
+        },
+        "balancedAccuracy": {
+          "mean": 0.5403703703703704,
+          "std": 0.03914498811755162
+        },
+        "precision": {
+          "mean": 0.7317699717895555,
+          "std": 0.018777069189887582
+        },
+        "recall": {
+          "mean": 0.9092307692307694,
+          "std": 0.022241280453539958
+        },
+        "specificity": {
+          "mean": 0.17150997150997152,
+          "std": 0.07580221690594827
+        },
+        "f1": {
+          "mean": 0.8107332223460846,
+          "std": 0.016480718571346913
+        },
+        "rocAuc": {
+          "mean": 0.7318781503396888,
+          "std": 0.06603303513819547
+        }
+      }
+    },
+    "SVM (RBF)": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.6863951266125179,
+          "std": 0.03436624236616068
+        },
+        "balancedAccuracy": {
+          "mean": 0.5145014245014246,
+          "std": 0.037450399823992425
+        },
+        "precision": {
+          "mean": 0.7192968024299409,
+          "std": 0.016830347371383916
+        },
+        "recall": {
+          "mean": 0.9184615384615386,
+          "std": 0.04354145137872278
+        },
+        "specificity": {
+          "mean": 0.11054131054131056,
+          "std": 0.0662912212774636
+        },
+        "f1": {
+          "mean": 0.8064181620497008,
+          "std": 0.023760371296908583
+        },
+        "rocAuc": {
+          "mean": 0.7304240631163708,
+          "std": 0.05505845712989654
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.6907668418537984,
+          "std": 0.030304616354253293
+        },
+        "balancedAccuracy": {
+          "mean": 0.5287606837606839,
+          "std": 0.04053528624457886
+        },
+        "precision": {
+          "mean": 0.7264202714357034,
+          "std": 0.017995549927920032
+        },
+        "recall": {
+          "mean": 0.9092307692307694,
+          "std": 0.043214067400578905
+        },
+        "specificity": {
+          "mean": 0.14829059829059826,
+          "std": 0.08863890720037326
+        },
+        "f1": {
+          "mean": 0.8070713506000107,
+          "std": 0.021088632229616676
+        },
+        "rocAuc": {
+          "mean": 0.7304240631163708,
+          "std": 0.05505845712989654
+        }
+      }
+    },
+    "Random Forest": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.635989010989011,
+          "std": 0.046344997869662535
+        },
+        "balancedAccuracy": {
+          "mean": 0.6447863247863247,
+          "std": 0.05142817895319291
+        },
+        "precision": {
+          "mean": 0.8255662475312986,
+          "std": 0.04565002145234096
+        },
+        "recall": {
+          "mean": 0.6246153846153846,
+          "std": 0.07880768292225045
+        },
+        "specificity": {
+          "mean": 0.664957264957265,
+          "std": 0.12501215434289514
+        },
+        "f1": {
+          "mean": 0.7074279099513905,
+          "std": 0.04986590299105593
+        },
+        "rocAuc": {
+          "mean": 0.7099561691869385,
+          "std": 0.05085324811779832
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.6995461060678452,
+          "std": 0.03158613288595904
+        },
+        "balancedAccuracy": {
+          "mean": 0.5567663817663817,
+          "std": 0.04488464746063811
+        },
+        "precision": {
+          "mean": 0.7402794663402028,
+          "std": 0.02119641699389835
+        },
+        "recall": {
+          "mean": 0.8923076923076921,
+          "std": 0.032996323983888014
+        },
+        "specificity": {
+          "mean": 0.22122507122507123,
+          "std": 0.08853032820922267
+        },
+        "f1": {
+          "mean": 0.8088506569527782,
+          "std": 0.020091549544869147
+        },
+        "rocAuc": {
+          "mean": 0.7099561691869385,
+          "std": 0.05085324811779832
+        }
+      }
+    },
+    "Extra Trees": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.6511944577161969,
+          "std": 0.0615119004517612
+        },
+        "balancedAccuracy": {
+          "mean": 0.6440170940170941,
+          "std": 0.05702039170694452
+        },
+        "precision": {
+          "mean": 0.8245150300622394,
+          "std": 0.06232578154693142
+        },
+        "recall": {
+          "mean": 0.6615384615384615,
+          "std": 0.12555203546525026
+        },
+        "specificity": {
+          "mean": 0.6264957264957265,
+          "std": 0.17280300273032193
+        },
+        "f1": {
+          "mean": 0.7235079946586593,
+          "std": 0.07316360133627582
+        },
+        "rocAuc": {
+          "mean": 0.73235590620206,
+          "std": 0.05235895463901243
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.6940874343048257,
+          "std": 0.02653322945058927
+        },
+        "balancedAccuracy": {
+          "mean": 0.5423219373219373,
+          "std": 0.03738883165804721
+        },
+        "precision": {
+          "mean": 0.7332047301808123,
+          "std": 0.01722775277151637
+        },
+        "recall": {
+          "mean": 0.8984615384615384,
+          "std": 0.03964338069761578
+        },
+        "specificity": {
+          "mean": 0.18618233618233618,
+          "std": 0.08667491264850488
+        },
+        "f1": {
+          "mean": 0.8069232394975444,
+          "std": 0.018729673562419405
+        },
+        "rocAuc": {
+          "mean": 0.73235590620206,
+          "std": 0.05235895463901243
+        }
+      }
+    },
+    "Gradient Boosting": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.7104634495938844,
+          "std": 0.03380332219589492
+        },
+        "balancedAccuracy": {
+          "mean": 0.5552991452991453,
+          "std": 0.0549143285255027
+        },
+        "precision": {
+          "mean": 0.7398294977381484,
+          "std": 0.02659412556258417
+        },
+        "recall": {
+          "mean": 0.9200000000000002,
+          "std": 0.05829937021998899
+        },
+        "specificity": {
+          "mean": 0.19059829059829062,
+          "std": 0.1373647838961604
+        },
+        "f1": {
+          "mean": 0.8186972920316847,
+          "std": 0.023884415508208464
+        },
+        "rocAuc": {
+          "mean": 0.7052465483234714,
+          "std": 0.062839045635354
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.7072384137601528,
+          "std": 0.034609935348987084
+        },
+        "balancedAccuracy": {
+          "mean": 0.5516951566951567,
+          "std": 0.04711295708613454
+        },
+        "precision": {
+          "mean": 0.7372601138123136,
+          "std": 0.02166378534637401
+        },
+        "recall": {
+          "mean": 0.9169230769230768,
+          "std": 0.04625629654883971
+        },
+        "specificity": {
+          "mean": 0.18646723646723645,
+          "std": 0.10193987390485575
+        },
+        "f1": {
+          "mean": 0.816698535196638,
+          "std": 0.023659759866385258
+        },
+        "rocAuc": {
+          "mean": 0.7052465483234714,
+          "std": 0.062839045635354
+        }
+      }
+    },
+    "XGBoost": {
+      "threshold0.5": {
+        "accuracy": {
+          "mean": 0.7038819875776398,
+          "std": 0.03911211438177183
+        },
+        "balancedAccuracy": {
+          "mean": 0.5827777777777777,
+          "std": 0.0539198703259814
+        },
+        "precision": {
+          "mean": 0.7552519395383366,
+          "std": 0.028540858558030027
+        },
+        "recall": {
+          "mean": 0.8676923076923077,
+          "std": 0.053824171337033544
+        },
+        "specificity": {
+          "mean": 0.29786324786324786,
+          "std": 0.11667258019792325
+        },
+        "f1": {
+          "mean": 0.8064265421318654,
+          "std": 0.02679579185480095
+        },
+        "rocAuc": {
+          "mean": 0.7164190225728687,
+          "std": 0.04324257119852505
+        }
+      },
+      "sensitivityPriority": {
+        "accuracy": {
+          "mean": 0.7115981844242715,
+          "std": 0.026695061069635626
+        },
+        "balancedAccuracy": {
+          "mean": 0.5721509971509973,
+          "std": 0.04818935887024665
+        },
+        "precision": {
+          "mean": 0.748437549951975,
+          "std": 0.02525608845210864
+        },
+        "recall": {
+          "mean": 0.9,
+          "std": 0.03967322140993115
+        },
+        "specificity": {
+          "mean": 0.24430199430199434,
+          "std": 0.1156152069606386
+        },
+        "f1": {
+          "mean": 0.8163584311077576,
+          "std": 0.016745418149710378
+        },
+        "rocAuc": {
+          "mean": 0.7164190225728687,
+          "std": 0.04324257119852505
+        }
+      }
+    }
+  }
+}

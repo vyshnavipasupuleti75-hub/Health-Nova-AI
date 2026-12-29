@@ -66,8 +66,8 @@ export const ANALYTES = [
   { key: 'magnesium', name: 'Magnesium', category: 'electrolytes', aliases: ['magnesium', 'serum magnesium'], unit: 'mg/dL', units: { 'mg/dl': 1, 'mmol/l': 2.431 }, guess: [1], plausible: [0.3, 8], range: [1.7, 2.4] },
 
   // ---------------- Liver ----------------
-  { key: 'bilirubin_total', name: 'Total bilirubin', category: 'liver', aliases: ['total bilirubin', 'bilirubin total', 'bilirubin, total', 'bilirubin - total', 'bilirubin (total)', 'serum bilirubin total', 's. bilirubin total', 'serum bilirubin', 'bilirubin'], unit: 'mg/dL', units: { 'mg/dl': 1, 'umol/l': 1 / 17.1 }, guess: [1, 1 / 17.1], plausible: [0.05, 40], range: [0.3, 1.2] },
-  { key: 'bilirubin_direct', name: 'Direct bilirubin', category: 'liver', aliases: ['direct bilirubin', 'bilirubin direct', 'bilirubin, direct', 'bilirubin - direct', 'bilirubin (direct)', 'conjugated bilirubin'], unit: 'mg/dL', units: { 'mg/dl': 1, 'umol/l': 1 / 17.1 }, guess: [1], plausible: [0, 30], range: [0, 0.3] },
+  { key: 'bilirubin_total', name: 'Total bilirubin', category: 'liver', aliases: ['total bilirubin', 'bilirubin total', 'bilirubin, total', 'bilirubin - total', 'bilirubin (total)', 'serum bilirubin total', 's. bilirubin total', 'serum bilirubin', 't. bilirubin', 't.bilirubin', 't bilirubin', 'bilirubin'], unit: 'mg/dL', units: { 'mg/dl': 1, 'umol/l': 1 / 17.1 }, guess: [1, 1 / 17.1], plausible: [0.05, 40], range: [0.3, 1.2] },
+  { key: 'bilirubin_direct', name: 'Direct bilirubin', category: 'liver', aliases: ['direct bilirubin', 'bilirubin direct', 'bilirubin, direct', 'bilirubin - direct', 'bilirubin (direct)', 'conjugated bilirubin', 'd. bilirubin', 'd.bilirubin', 'd bilirubin'], unit: 'mg/dL', units: { 'mg/dl': 1, 'umol/l': 1 / 17.1 }, guess: [1], plausible: [0, 30], range: [0, 0.3] },
   { key: 'bilirubin_indirect', name: 'Indirect bilirubin', category: 'liver', aliases: ['indirect bilirubin', 'bilirubin indirect', 'bilirubin, indirect', 'bilirubin - indirect', 'bilirubin (indirect)', 'unconjugated bilirubin'], unit: 'mg/dL', units: { 'mg/dl': 1, 'umol/l': 1 / 17.1 }, guess: [1], plausible: [0, 30], range: [0.1, 1.0] },
   { key: 'alt', name: 'ALT (SGPT)', category: 'liver', aliases: ['alt', 'sgpt', 'alt (sgpt)', 'sgpt (alt)', 'sgpt/alt', 'alt/sgpt', 'alanine aminotransferase', 'alanine transaminase', 's.g.p.t'], unit: 'U/L', units: { 'u/l': 1, 'iu/l': 1 }, guess: [1], plausible: [1, 10000], range: [7, 55] },
   { key: 'ast', name: 'AST (SGOT)', category: 'liver', aliases: ['ast', 'sgot', 'ast (sgot)', 'sgot (ast)', 'sgot/ast', 'ast/sgot', 'aspartate aminotransferase', 'aspartate transaminase', 's.g.o.t'], unit: 'U/L', units: { 'u/l': 1, 'iu/l': 1 }, guess: [1], plausible: [1, 10000], range: [10, 40] },
@@ -86,7 +86,7 @@ export const ANALYTES = [
 
   // ---------------- Vitamins & iron ----------------
   { key: 'vitamin_d', name: 'Vitamin D (25-OH)', category: 'nutrition', aliases: ['vitamin d', 'vitamin d3', 'vitamin d (25-oh)', 'vitamin d 25-hydroxy', '25-oh vitamin d', '25 oh vitamin d', '25-hydroxy vitamin d', '25 hydroxy vitamin d', '25(oh)d', '25(oh) vitamin d', 'vit d', 'vit. d', 'vitamin d total'], unit: 'ng/mL', units: { 'ng/ml': 1, 'nmol/l': 0.4, 'ug/l': 1 }, guess: [1], plausible: [2, 200], range: [30, 100] },
-  { key: 'vitamin_b12', name: 'Vitamin B12', category: 'nutrition', aliases: ['vitamin b12', 'vitamin b 12', 'vit b12', 'vit. b12', 'cyanocobalamin', 'cobalamin', 'b12'], unit: 'pg/mL', units: { 'pg/ml': 1, 'pmol/l': 1.355, 'ng/l': 1 }, guess: [1], plausible: [30, 5000], range: [200, 900] },
+  { key: 'vitamin_b12', name: 'Vitamin B12', category: 'nutrition', aliases: ['vitamin b12', 'vitamin b 12', 'serum vitamin b12', 's. vitamin b12', 'vit b12', 'vit. b12', 'cyanocobalamin', 'cobalamin', 'b12'], unit: 'pg/mL', units: { 'pg/ml': 1, 'pmol/l': 1.355, 'ng/l': 1 }, guess: [1], plausible: [30, 5000], range: [200, 900] },
   { key: 'folate', name: 'Folate', category: 'nutrition', aliases: ['folate', 'folic acid', 'serum folate'], unit: 'ng/mL', units: { 'ng/ml': 1, 'nmol/l': 0.441, 'ug/l': 1 }, guess: [1], plausible: [0.3, 60], range: [3, null] },
   { key: 'ferritin', name: 'Ferritin', category: 'nutrition', aliases: ['ferritin', 'serum ferritin', 's. ferritin'], unit: 'ng/mL', units: { 'ng/ml': 1, 'ug/l': 1 }, guess: [1], plausible: [1, 10000], range: { male: [30, 400], female: [15, 150] } },
   { key: 'iron', name: 'Serum iron', category: 'nutrition', aliases: ['serum iron', 'iron', 's. iron', 'iron serum'], unit: 'ug/dL', units: { 'ug/dl': 1, 'mcg/dl': 1, 'umol/l': 5.585 }, guess: [1], plausible: [5, 500], range: [60, 170] },
@@ -148,6 +148,11 @@ export const ALIAS_INDEX = ANALYTES
   .sort((a, b) => b.alias.length - a.alias.length);
 
 export const ANALYTE_BY_KEY = Object.fromEntries(ANALYTES.map((a) => [a.key, a]));
+
+// Every normalised unit the catalog knows for any test. A printed unit in this set that does not belong to the test being read
+// (e.g. "g/dL" next to glucose) is a unit mismatch; a unit outside the set is treated as unreadable. One-letter keys other than "%" are
+// left out because they are too easily stray text.
+export const KNOWN_UNITS = new Set(ANALYTES.flatMap((a) => Object.keys(a.units || {})).filter((u) => u.length > 1 || u === '%'));
 
 export function normaliseUnit(raw = '') {
   let unit = String(raw).trim().toLowerCase()

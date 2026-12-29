@@ -8,6 +8,7 @@ import { STATUS_LABEL, REVIEW_LABEL, UNCLASSIFIED, unclassifiedExplanation, stat
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel) => fs.readFileSync(path.join(here, '../src', rel), 'utf8');
 const view = read('components/ReportAnalysisView.jsx');
+const upload = read('pages/Upload/Upload.jsx');
 
 test('unsupported document routing shows a clear availability message and clinician review prompt', () => {
   assert.match(view, /data\.routing\?\.supported===false/);
@@ -360,4 +361,21 @@ test('SAFE7 the lab-alert and under-18 wording never claims urgency that no appr
   const words = [LAB_ALERT_NOTE, UNRECOGNISED_NOTE, PAEDIATRIC_NOTE].join(' ').replace(/how urgent they are/g, '');
   assert.doesNotMatch(words, /urgent|emergency|immediate|promptly|right away|as soon as possible/i);
   assert.doesNotMatch(view.slice(view.indexOf('lab-alert-banner'), view.indexOf('unrecognised-banner')), /urgent/i, 'the lab-alert banner markup does not use the urgent style');
+});
+
+test('PHASE1 external Gemini use requires an unchecked-by-default, per-file consent and sends only the explicit form choice', () => {
+  assert.match(upload, /useState\(false\).*externalDataConsent/s);
+  assert.match(upload, /data\.append\('externalDataConsent', String\(externalDataConsent\)\)/);
+  assert.match(upload, /image or PDF bytes, and extracted patient details and measurements, to Google Gemini/);
+  assert.match(upload, /If unchecked, processing stays local to Health-Nova-AI and rule-based results are used/);
+  assert.match(upload, /setExternalDataConsent\(false\);\s*setFile\(next\)/);
+  assert.match(upload, /setFile\(null\); setExternalDataConsent\(false\)/);
+});
+
+test('PHASE1 partial OCR is visible and report persistence failure has a distinct user message', () => {
+  assert.match(view, /data\.extraction\?\.partial/);
+  assert.match(view, /Extraction is incomplete\./);
+  assert.match(view, /Review the original report before relying on any displayed measurements/);
+  assert.match(upload, /REPORT_PERSISTENCE_UNAVAILABLE/);
+  assert.match(upload, /report storage is unavailable/);
 });

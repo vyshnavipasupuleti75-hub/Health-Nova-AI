@@ -4,9 +4,14 @@
 // Every number shown to the user comes from the uploaded report. Nothing here is hardcoded per
 // disease, and a report without readable values returns "Insufficient information".
 import { extractReportText } from './reportExtraction.js';
-import { parseReportText } from './labParser.js';
+import { parseReportText, hasLabAlert } from './labParser.js';
 import { evaluateMeasurement, deriveFindings, describeMeasurement } from './clinicalRules.js';
+import { predictLiver } from './mlClient.js';
+import { selectPrimaryCondition } from './primaryCondition.js';
+import { enrichFindings } from './evidenceContext.js';
+import { UNVALIDATED_NOTICE } from './clinicalThresholds.js';
 import { generateReportExplanation, isGeminiEnabled, transcribeReportWithGemini } from './reportAI.js';
+import { routeDocument } from './documentRouter.js';
 
 export const ANALYSIS_ENGINE_VERSION = '2.0.0';
 export const INSUFFICIENT_MESSAGE = 'Insufficient information for a reliable interpretation.';
@@ -21,6 +26,24 @@ function inferReportType(evaluated, fileType) {
   const parts = Object.entries(CATEGORY_LABEL).filter(([key]) => categories.has(key)).map(([, label]) => label);
   if (!parts.length) return fileType === 'application/pdf' ? 'PDF report' : 'Image report';
   return parts.length > 3 ? `Multi-panel report (${parts.slice(0, 3).join(', ')} +${parts.length - 3})` : parts.join(', ');
+}
+
+// Why a value should be checked against the original report. Uncertain readings are marked here, never silently settled.
+export function reviewReasonsFor(e, conflictKeys = new Set(), method = '') {
+  const reasons = [];
+  if (e.unitAssumed) reasons.push({ code: 'unit-assumed', message: e.unitAmbiguous ? 'No unit was printed and this test is reported on more than one scale, so the unit was assumed. It is not classified against a built-in range and no critical limit is applied.' : 'No unit was printed, so the most likely unit was assumed.' });
+  if (e.unitMismatch) reasons.push({ code: 'unit-mismatch', message: 'The printed unit does not belong to this test, so the value was not converted or classified. Check the original report.' });
+  if (e.rangeAmbiguous) reasons.push({ code: 'multiple-ranges', message: `The report prints more than one reference range (${e.rangeAmbiguous.candidates.map((c) => (c.applies ? `${c.applies}: ${c.text}` : c.text)).join('; ')}) and the patient's details do not identify which applies.` });
+  if (e.status === 'implausible') reasons.push({ code: 'implausible-value', message: 'The value looks implausible (possible reading error) and was not interpreted.' });
+  if (e.flagConflict) reasons.push({ code: 'flag-range-conflict', message: 'The report’s own High/Low mark disagrees with its printed range.' });
+  if (conflictKeys.has(e.key)) reasons.push({ code: 'conflicting-duplicate', message: 'The report prints this test more than once with different results.' });
+  if (e.ambiguousNumber) reasons.push({ code: 'ambiguous-number', message: 'The number could be read two ways (thousands separator or decimal comma).' });
+  if (e.rangeIgnored) reasons.push({ code: 'printed-range-ignored', message: 'The printed range does not fit the value’s scale and was not used.' });
+  if (e.labAlert) reasons.push({ code: 'lab-critical-flag', message: `The laboratory flagged this result "${(e.flags || []).join(' ')}" (a critical / extreme flag). This software does not confirm, grade or downgrade the laboratory's flag: it needs review by a doctor${e.severity === 'critical' ? '' : ', even though the software\'s own classification below is different'}.` });
+  if (e.paediatricNotInterpreted) reasons.push({ code: 'paediatric-not-interpreted', message: 'The patient is under 18. This result is not interpreted under validated age-specific rules (the software only has adult rules for it).' });
+  if (e.minorWithoutRange) reasons.push({ code: 'no-paediatric-range', message: 'No range was printed and adult ranges are not applied to children.' });
+  if (String(method).includes('ocr')) reasons.push({ code: 'read-by-ocr', message: 'Read from an image by text recognition; verify against the original.' });
+  return reasons;
 }
 
 function unique(items) {
@@ -67,41 +90,85 @@ function suggestionsFor(categories, findings, insufficient) {
   };
 }
 
-function buildRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent }) {
+const PAEDIATRIC_SUMMARY = 'This patient is under 18, so this report has not been interpreted under validated age-specific rules: adult-only rules were not applied, and no conditions, urgency or risk level are given.';
+
+// Fixed sentences that always accompany the summary (rule-based or AI), because they state facts the AI must not be able to leave out.
+function fixedNotices({ labAlerts = [], unrecognisedFlagged = [], paediatric = false }) {
+  const alertNote = labAlerts.length ? ` ${labAlerts.length === 1 ? '1 result carries' : `${labAlerts.length} results carry`} a laboratory critical or extreme flag (${labAlerts.slice(0, 3).map((a) => `${a.name} ${a.flags.join(' ')}`).join('; ')}). This software does not confirm or downgrade the laboratory's flag and has not assessed how urgent it is; please have it reviewed by a doctor.` : '';
+  const unrecognisedNote = unrecognisedFlagged.length ? ` ${unrecognisedFlagged.length === 1 ? '1 flagged result' : `${unrecognisedFlagged.length} flagged results`} could not be matched to a known test and ${unrecognisedFlagged.length === 1 ? 'was' : 'were'} not interpreted; check ${unrecognisedFlagged.length === 1 ? 'it' : 'them'} in the original report.` : '';
+  return { prefix: paediatric ? `${PAEDIATRIC_SUMMARY} ` : '', suffix: `${alertNote}${unrecognisedNote}` };
+}
+
+function buildRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent, labAlerts = [], unrecognisedFlagged = [], paediatric = false }) {
+  const base = buildBaseRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent, noReassurance: labAlerts.length > 0 || unrecognisedFlagged.length > 0 || paediatric });
+  const { prefix, suffix } = fixedNotices({ labAlerts, unrecognisedFlagged, paediatric });
+  return { summary: `${prefix}${base.summary}${suffix}`, doctorExplanation: base.doctorExplanation };
+}
+
+function buildBaseRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent, noReassurance = false }) {
+  // Values that were read but could not be classified (several ranges that could not be chosen between, a missing or mismatched unit,
+  // no usable range). The text must say so: it must not read as reassurance, and must not say nothing could be read.
+  const unclassified = evaluated.filter((e) => e.status === 'unknown');
+  const n = unclassified.length;
+  const unclassifiedNote = n ? ` ${n} value${n === 1 ? '' : 's'} could not be classified and ${n === 1 ? 'was' : 'were'} not assessed; please check ${n === 1 ? 'it' : 'them'} against your original report.` : '';
+  if (insufficient && n) {
+    return {
+      summary: `${INSUFFICIENT_MESSAGE}${unclassifiedNote} No condition has been suggested.`,
+      doctorExplanation: 'Values were read from this file, but none could be classified (see the note beside each value), so nothing has been interpreted. Check them against the original report and discuss the report with a doctor.',
+    };
+  }
   if (insufficient) {
     return {
       summary: `${INSUFFICIENT_MESSAGE} No measurable laboratory values or vital signs could be read from this file, so no condition has been suggested.`,
       doctorExplanation: 'The analysis only uses values that are actually printed on the report. Try uploading a clearer image or the original PDF from the laboratory, and discuss the report with a doctor.',
     };
   }
-  if (!abnormal.length) {
+  if (!abnormal.length && findings.length) {
+    // No value is outside its printed range, yet this software's own rules raised findings (for example adult vital-sign limits): say both.
+    const titles = findings.map((f) => f.condition || f.title);
     return {
-      summary: `${NORMAL_MESSAGE} ${judged.length} value${judged.length === 1 ? ' was' : 's were'} checked against reference ranges. This does not rule out every medical condition — only the tests in this report were assessed.`,
-      doctorExplanation: 'All interpretable values are within their reference ranges. Continue routine check-ups as advised by your doctor, and seek advice for any symptoms regardless of these results.',
+      summary: `${judged.length} value${judged.length === 1 ? ' was' : 's were'} checked; none is outside the printed reference range, but this software's own rules raised: ${titles.slice(0, 4).join('; ')}.${urgent ? ' Some findings may need urgent medical attention.' : ''} These are possibilities based on the report values, not a diagnosis.${unclassifiedNote}`,
+      doctorExplanation: findings.slice(0, 4).map((f) => `${f.title}: ${f.explanation}`).join(' '),
     };
   }
-  const titles = findings.map((f) => f.condition || f.title);
+  if (!abnormal.length && noReassurance) {
+    // A laboratory flag, an unreadable flagged result or an under-18 patient: this software must not call the report normal.
+    return {
+      summary: `${judged.length} value${judged.length === 1 ? ' was' : 's were'} compared with the reference ranges printed on the report and none is outside them, but this does not make the report reassuring (see the notes). Only the tests in this report were assessed.${unclassifiedNote}`,
+      doctorExplanation: `This software has not decided that these results are normal.${n ? ' Values that could not be classified need checking against your original report.' : ''} Please review the report with a doctor.`,
+    };
+  }
+  if (!abnormal.length) {
+    return {
+      summary: `${NORMAL_MESSAGE} ${judged.length} value${judged.length === 1 ? ' was' : 's were'} checked against reference ranges. This does not rule out every medical condition — only the tests in this report were assessed.${unclassifiedNote}`,
+      doctorExplanation: `All interpretable values are within their reference ranges.${n ? ' Values that could not be classified need checking against your original report.' : ''} Continue routine check-ups as advised by your doctor, and seek advice for any symptoms regardless of these results.`,
+    };
+  }
+  // A laboratory abnormality is named by what it is ("Low platelet count"), not by a generic "(cause not determined)" label.
+  const titles = findings.map((f) => (f.classification === 'laboratory-abnormality' ? f.title : f.condition || f.title));
   return {
-    summary: `${evaluated.length} values were read from this report; ${abnormal.length} ${abnormal.length === 1 ? 'is' : 'are'} outside the reference range.${titles.length ? ` Possible findings: ${titles.slice(0, 4).join('; ')}${titles.length > 4 ? `; and ${titles.length - 4} more` : ''}.` : ''}${urgent ? ' Some findings may need urgent medical attention.' : ''} These are possibilities based on the report values, not a diagnosis.`,
+    summary: `${evaluated.length} values were read from this report; ${abnormal.length} ${abnormal.length === 1 ? 'is' : 'are'} outside the reference range.${titles.length ? ` Possible findings: ${titles.slice(0, 4).join('; ')}${titles.length > 4 ? `; and ${titles.length - 4} more` : ''}.` : ''}${urgent ? ' Some findings may need urgent medical attention.' : ''} These are possibilities based on the report values, not a diagnosis.${unclassifiedNote}`,
     doctorExplanation: findings.length
       ? findings.slice(0, 4).map((f) => `${f.title}: ${f.explanation}`).join(' ')
       : 'Some values are outside the reference range but do not form a recognised pattern on their own. Discuss them with a doctor, who can interpret them with your symptoms and history.',
   };
 }
 
-export async function analyzeReport({ buffer, mimeType, requestId = 'report', previousScores = [] }) {
+export async function analyzeReport({ buffer, mimeType, originalName, requestId = 'report', previousScores = [], mlOptions = {}, aiDeps = {}, preExtracted = null, externalDataConsent = false }) {
   // 1-2. Validate and extract text
-  const extraction = await extractReportText(buffer);
+  const extraction = preExtracted || await extractReportText(buffer, { mimeType, originalName });
   let text = extraction.text;
   let method = extraction.method;
   const warnings = [...extraction.warnings];
 
   // 3. Structured values
-  let parsed = parseReportText(text);
+  const initiallyParsed = parseReportText(text);
+  const routing = routeDocument({ fileType: extraction.fileType || mimeType, text, measurementCount: initiallyParsed.measurements.length });
+  let parsed = routing.supported ? initiallyParsed : parseReportText('');
 
   // Fallback: scanned PDF / unreadable photo -> Gemini transcription, then the same parser.
-  if (parsed.measurements.length === 0 && (extraction.method !== 'pdf-text') && isGeminiEnabled()) {
-    const transcript = await transcribeReportWithGemini(buffer, extraction.fileType || mimeType, requestId);
+  if (routing.supported && parsed.measurements.length === 0 && (extraction.method !== 'pdf-text') && externalDataConsent === true && isGeminiEnabled()) {
+    const transcript = await transcribeReportWithGemini(buffer, extraction.fileType || mimeType, requestId, { ...aiDeps, externalDataConsent: true });
     if (transcript) {
       const transcribed = parseReportText(transcript);
       if (transcribed.measurements.length) {
@@ -122,29 +189,66 @@ export async function analyzeReport({ buffer, mimeType, requestId = 'report', pr
   const insufficient = judged.length === 0;
   if (implausible.length) warnings.push(`Some values look implausible and were not interpreted (possible reading error): ${implausible.map((e) => `${e.name} ${e.valueText}${e.unit ? ` ${e.unit}` : ''}`).join(', ')}.`);
   if (evaluated.some((e) => e.rangeUsed?.source === 'default-adult')) warnings.push('Some values had no reference range printed on the report; typical adult ranges were used for those and are marked in the table.');
-  if (evaluated.some((e) => e.unitAssumed)) warnings.push('Some values had no unit printed; the most likely unit was assumed and is marked in the table.');
+  const conflictKeys = new Set((parsed.conflicts || []).map((c) => c.key));
+  if (String(method).includes('ocr')) warnings.push('These values were read from an image by text recognition, which can misread digits or decimal points. Please check each value against your original report.');
+  for (const e of evaluated.filter((x) => x.ambiguousNumber)) warnings.push(`${e.name}: "${e.valueText}" could be read two ways (thousands separator or decimal comma). It was read as ${e.value}; please check the original.`);
+  for (const e of evaluated.filter((x) => x.rangeIgnored)) warnings.push(`${e.name}: the printed reference range does not fit this value’s scale, so it was not used. Please check the original.`);
+  if (parsed.unrecognised?.length) warnings.push(`${parsed.unrecognised.length} line${parsed.unrecognised.length === 1 ? '' : 's'} in the report look like test results but could not be matched to a known test, so ${parsed.unrecognised.length === 1 ? 'it was' : 'they were'} not interpreted (e.g. "${parsed.unrecognised[0].slice(0, 40)}"). Please check the original report.`);
+  for (const c of parsed.conflicts || []) warnings.push(`${c.name} appears more than once with different results (${c.kept} and ${c.other}). The first was used; please check the original report.`);
+  for (const e of evaluated.filter((x) => x.flagConflict)) warnings.push(`${e.name}: the report marks this value "${e.flagConflict.flagged === 'high' ? 'High' : 'Low'}" but it is ${e.flagConflict.computed === 'normal' ? 'within' : 'outside'} the printed reference range. The printed range was used; please check the original report.`);
+  const paediatric = patient.age != null && patient.age < 18;
+  const ageMissing = patient.age == null && evaluated.length > 0;
+  if (ageMissing) warnings.push('No age was found on this report, so the adult-only rules and typical adult ranges were applied. Adult rules do not apply to a child: if the patient is under 18, these results have not been interpreted under age-specific rules.');
+  const labAlerts = evaluated.filter((e) => e.labAlert).map((e) => ({ key: e.key, name: e.name, valueText: e.valueText, unit: e.unit || '', flags: e.flags || [], flagsPrinted: e.flagsPrinted || [], appStatus: e.status, appSeverity: e.severity, notRatedCritical: e.severity !== 'critical' }));
+  const unrecognisedResults = parsed.unrecognisedResults || [];
+  const unrecognisedFlagged = unrecognisedResults.filter((u) => u.flags.length);
+  if (labAlerts.length) warnings.push(`${labAlerts.length} result${labAlerts.length === 1 ? ' carries' : 's carry'} a laboratory critical or extreme flag (${labAlerts.map((a) => `${a.name} ${a.valueText} ${a.flags.join(' ')}`).join('; ')}). The laboratory's flag is shown as printed; this software does not confirm, grade or downgrade it. Please have it reviewed by a doctor.`);
+  for (const u of unrecognisedFlagged) warnings.push(`A result with a laboratory flag (${u.flags.join(' ')}) could not be matched to a known test and was not interpreted: "${u.text.slice(0, 80)}"${u.labAlert ? '. The flag is a critical / extreme flag, so please have it reviewed by a doctor' : '. Please check the original report'}.`);
+  if (paediatric) warnings.push(`The patient is under 18 (age ${patient.age}). This report has not been interpreted under validated age-specific rules: the adult-only rules in this software were not applied, so no conditions, urgency or risk level are given. Values are compared only with the report's own printed reference ranges.`);
+  if (evaluated.some((e) => e.minorWithoutRange)) warnings.push(`The patient is under 18 (age ${patient.age}). Adult reference ranges were not applied to values without a printed range, so those values are not classified. Paediatric ranges depend on exact age.`);
+  if (evaluated.some((e) => e.unitAssumed)) warnings.push('Some values had no unit printed; the most likely unit was assumed and is marked in the table. A value whose test is reported on more than one scale is not classified against a built-in range, and no critical limit is applied to it.');
+  for (const e of evaluated.filter((x) => x.unitMismatch)) warnings.push(`${e.name}: the printed unit "${e.unit}" does not belong to this test, so the value was not converted or classified. Please check the original report.`);
+  for (const e of evaluated.filter((x) => x.rangeAmbiguous)) warnings.push(`${e.name}: the report prints more than one reference range (${e.rangeAmbiguous.candidates.map((c) => (c.applies ? `${c.applies}: ${c.text}` : c.text)).join('; ')}) and the patient's sex or age on the report does not identify which one applies, so ${e.status === 'unknown' ? 'this value was not classified' : "only the report's own High/Low mark was used"}. Please check the original report.`);
 
   // 5. Possible findings
-  const findings = insufficient ? [] : deriveFindings(evaluated, patient);
+  const findings = insufficient || paediatric ? [] : enrichFindings(deriveFindings(evaluated, patient), evaluated);
   const urgentFindings = findings.filter((f) => f.urgency === 'urgent');
-  const reportType = inferReportType(evaluated, extraction.fileType);
+  const categoryNames = { pathology: 'Pathology report', radiology: 'Radiology report', screening: 'Screening report', 'symptom-history': 'Symptom or clinical history', unknown: 'Unclassified document' };
+  const reportType = routing.supported ? inferReportType(evaluated, extraction.fileType) : categoryNames[routing.category];
 
   // 6. AI educational explanation
-  const ruleText = buildRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent: urgentFindings.length > 0 });
-  const ai = insufficient
+  const notices = fixedNotices({ labAlerts, unrecognisedFlagged, paediatric });
+  const ruleText = buildRuleSummary({ evaluated, judged, abnormal, findings, insufficient, urgent: urgentFindings.length > 0, labAlerts, unrecognisedFlagged, paediatric });
+  // Experimental ML screening for supported (liver panel) reports. Never throws; failures become a status.
+  const mlPrediction = !routing.supported ? { status: 'out-of-scope', message: routing.message }
+    : insufficient ? { status: 'out-of-scope', message: 'No readable values, so no model estimate was attempted.' }
+      : await predictLiver({ evaluated, patient, ...mlOptions });
+  const ai = !routing.supported
+    ? { used: false, outcome: 'unsupported-input', reason: routing.message }
+    : insufficient
     ? { used: false, reason: 'Not requested: no values to explain' }
-    : await generateReportExplanation({ patient, evaluated, findings, reportType }, requestId);
+    : externalDataConsent === true
+      ? await generateReportExplanation({ patient, evaluated, findings, reportType, mlPrediction, unreadFlagged: unrecognisedFlagged.length > 0 }, requestId, { ...aiDeps, externalDataConsent: true })
+      : { used: false, outcome: 'disabled', failure: 'consent-required', reason: 'External AI processing was not enabled because consent was not provided.' };
 
   // Scores derived only from this report's values
   const score = judged.length ? Math.round(((judged.length - abnormal.length) / judged.length) * 100) : null;
-  const riskScore = insufficient ? null : Math.min(100, abnormal.reduce((sum, e) => sum + (SEVERITY_WEIGHT[e.severity] || 4), 0) + urgentFindings.length * 20);
-  const riskLevel = insufficient ? 'Unknown'
+  // An abnormality index from invented weights, not a validated risk score or a probability. Under 18 the adult weights are not applied at all.
+  const riskScore = insufficient || paediatric ? null : Math.min(100, abnormal.reduce((sum, e) => sum + (SEVERITY_WEIGHT[e.severity] || 4), 0) + urgentFindings.length * 20);
+  const flagBlocksLow = labAlerts.length > 0 || unrecognisedFlagged.length > 0;
+  const riskLevel = insufficient || paediatric ? 'Unknown'
     : urgentFindings.length || abnormal.some((e) => e.severity === 'critical') ? 'High'
       : findings.some((f) => f.urgency === 'soon' || f.evidenceLevel !== 'limited') || abnormal.some((e) => ['marked', 'moderate'].includes(e.severity)) ? 'Medium'
-        : 'Low';
+        : flagBlocksLow ? 'Unknown' : 'Low'; // a "Low" level is never shown beside a laboratory flag
+  const primaryCondition = selectPrimaryCondition({ findings, insufficient, paediatric, flagged: flagBlocksLow, measurements: evaluated.map((e) => ({ key: e.key, name: e.name, label: e.label, valueText: e.valueText, unit: e.unit || '', referenceRange: e.rangeUsed?.text || null, status: e.status, severity: e.severity })) });
+  // The headline finding is the same one the Medical Summary leads with, so the stat card and the summary never disagree.
+  const lead = primaryCondition.name || primaryCondition.headline;
   const prediction = insufficient ? 'Insufficient information'
-    : findings.length ? `${findings[0].condition || findings[0].title}${findings.length > 1 ? ` (+${findings.length - 1} more)` : ''}`
-      : abnormal.length ? `${abnormal.length} value${abnormal.length > 1 ? 's' : ''} outside range` : 'No major abnormality identified';
+    : lead ? `${lead}${findings.length > 1 && primaryCondition.status === 'determined' ? ` (+${findings.length - 1} more)` : ''}`
+      : abnormal.length ? `${abnormal.length} value${abnormal.length > 1 ? 's' : ''} outside range`
+        : paediatric ? 'Not interpreted (under 18)'
+          : flagBlocksLow ? 'Laboratory-flagged result: not assessed by this software'
+            : 'No major abnormality identified';
 
   const categories = new Set(abnormal.map((e) => e.category));
   const suggestions = suggestionsFor(categories, findings, insufficient);
@@ -154,34 +258,49 @@ export async function analyzeReport({ buffer, mimeType, requestId = 'report', pr
     'Reference ranges depend on the laboratory, age, sex, pregnancy, and testing method. The report’s own ranges were used wherever they were printed.',
     judged.length > 0 && judged.length < 4 ? 'Very few values were available, so the interpretation is limited.' : null,
     'Symptoms, medical history, and medicines are not known to this system and can change the meaning of results.',
+    urgentFindings.length > 0 || abnormal.some((e) => e.severity === 'critical') ? UNVALIDATED_NOTICE : null,
+    ageMissing ? 'No age was found on this report, so adult-only rules and ranges were applied. They do not apply to a child, and this software cannot tell whether the patient is under 18.' : null,
+    paediatric ? 'The patient is under 18. The rules, severity limits and risk calculation in this software are adult-only and have not been validated for children, so none was applied. Paediatric results need age-specific ranges and a doctor.' : null,
+    labAlerts.length || unrecognisedFlagged.some((u) => u.labAlert) ? 'A laboratory critical or extreme flag is a fact printed by the laboratory. This software does not decide what it means, and its own classification never overrides it.' : null,
   ]);
 
   const analysis = {
     engineVersion: ANALYSIS_ENGINE_VERSION,
     reportDate: new Date().toISOString(),
     reportType,
+    routing,
     insufficientInformation: insufficient,
-    summary: ai.used ? ai.summary : ruleText.summary,
+    summary: ai.used ? `${notices.prefix}${ai.summary}${notices.suffix}` : ruleText.summary,
     doctorExplanation: ai.used ? ai.doctorExplanation : ruleText.doctorExplanation,
     ruleBasedSummary: ruleText.summary,
     aiExplanation: ai.used
-      ? { used: true, provider: ai.provider, model: ai.model, keyPoints: ai.keyPoints, questionsForDoctor: ai.questionsForDoctor }
-      : { used: false, reason: ai.reason },
+      ? { used: true, outcome: ai.outcome, provider: ai.provider, model: ai.model, keyPoints: ai.keyPoints, questionsForDoctor: ai.questionsForDoctor, recovered: Boolean(ai.recovered), finishReason: ai.finishReason, attempts: ai.attempts }
+      : { used: false, outcome: ai.outcome, failure: ai.failure, reason: ai.reason, finishReason: ai.finishReason, attempts: ai.attempts },
     prediction,
+    mlPrediction,
     riskLevel,
     riskScore,
+    // The risk level and abnormality index come from fixed weights chosen by the developers. They are not validated, not a probability and not a diagnosis.
+    riskBasis: 'unvalidated-software-calculation',
+    riskNote: `The risk level and abnormality index are an unvalidated software calculation built from fixed weights on how far values are outside the reference range. They are not a validated clinical risk score, not a probability of disease and not a diagnosis.${flagBlocksLow && riskLevel === 'Unknown' && !insufficient && !paediatric ? ' A "Low" level is not shown because the laboratory flagged a result that this software did not assess.' : ''}`,
+    paediatricNotInterpreted: paediatric,
+    labAlerts,
+    unrecognisedResults,
     score,
     patient,
     possibleConditions: findings,
+    primaryCondition,
     urgentFindings: urgentFindings.map((f) => ({ title: f.title, nextSteps: f.nextSteps })),
     measurements: evaluated.map((e) => ({
       key: e.key, name: e.name, label: e.label, category: e.category,
       value: e.value, valueText: e.valueText, unit: e.unit || '', comparator: e.comparator || null,
       canonicalValue: e.canonicalValue != null ? Number(e.canonicalValue.toFixed(3)) : null, canonicalUnit: e.canonicalUnit || null, unitAssumed: Boolean(e.unitAssumed),
       referenceRange: e.rangeUsed?.text || null, referenceSource: e.rangeUsed?.source || null,
-      status: e.status, severity: e.severity, flags: e.flags || [], comment: e.comment || null, rawLine: e.rawLine,
+      status: e.status, severity: e.severity, flags: e.flags || [], flagsPrinted: e.flagsPrinted || [], labAlert: Boolean(e.labAlert), paediatric: Boolean(e.paediatric), comment: e.comment || null, rawLine: e.rawLine,
+      reviewReasons: reviewReasonsFor(e, conflictKeys, extraction.method),
     })),
-    keyFindings: insufficient ? [INSUFFICIENT_MESSAGE] : abnormal.length ? abnormal.slice(0, 8).map(describeMeasurement) : [NORMAL_MESSAGE],
+    reviewCount: evaluated.filter((e) => reviewReasonsFor(e, conflictKeys, extraction.method).length).length,
+    keyFindings: insufficient ? [INSUFFICIENT_MESSAGE] : abnormal.length ? abnormal.slice(0, 8).map(describeMeasurement) : paediatric ? ['Not interpreted under validated age-specific rules (patient under 18).'] : flagBlocksLow ? ['A laboratory flag is present that this software has not assessed (see the notes).'] : [NORMAL_MESSAGE],
     observations: unique([
       `${evaluated.length} value${evaluated.length === 1 ? '' : 's'} extracted (${method})`,
       judged.length ? `${judged.length - abnormal.length} of ${judged.length} interpretable values within reference range` : null,
@@ -199,7 +318,7 @@ export async function analyzeReport({ buffer, mimeType, requestId = 'report', pr
       : unique([...(urgentFindings.length ? ['Some findings may be urgent — seek prompt medical care.'] : []), ...nextSteps, 'Discuss all out-of-range values with a qualified doctor, who can interpret them with your symptoms and history.']),
     ...suggestions,
     medicalRecommendations: {
-      consultation: insufficient ? 'A doctor can interpret this report directly.' : urgentFindings.length ? 'Seek urgent medical care for the findings marked urgent.' : findings.some((f) => f.urgency === 'soon') ? 'Arrange a doctor’s appointment soon to review these results.' : abnormal.length ? 'Routine review with a doctor is recommended.' : 'No specific follow-up is suggested by these values; continue routine check-ups.',
+      consultation: insufficient ? 'A doctor can interpret this report directly.' : urgentFindings.length ? 'Seek urgent medical care for the findings marked urgent.' : labAlerts.length ? 'The laboratory printed a critical or extreme flag on this report. This software has not assessed how urgent it is: please have the flagged result reviewed by a doctor and follow the instructions on your report.' : unrecognisedFlagged.length ? 'A flagged result on this report could not be read by this software and was not interpreted. Please check it in the original report and review it with a doctor.' : paediatric ? 'This patient is under 18 and the report has not been interpreted under validated age-specific rules; a doctor needs to interpret it.' : findings.some((f) => f.urgency === 'soon') ? 'Arrange a doctor’s appointment soon to review these results.' : abnormal.length ? 'Routine review with a doctor is recommended.' : 'No specific follow-up is suggested by these values; continue routine check-ups.',
       additionalTests: unique(findings.flatMap((f) => f.nextSteps.filter((s) => /test|repeat|screen|ultrasound|culture|ferritin|tsh|t4|hba1c|rna|study|studies/i.test(s)))),
       monitoring: abnormal.length ? ['Repeat out-of-range tests at the interval your doctor advises.'] : [],
       prevention: ['Keep up routine screening and vaccinations', 'Avoid tobacco and limit alcohol', 'Balanced diet and regular physical activity'],
@@ -212,7 +331,7 @@ export async function analyzeReport({ buffer, mimeType, requestId = 'report', pr
     }),
     vitals: evaluated.filter((e) => e.category === 'vitals').map((e) => ({ name: e.name, value: e.key === 'blood_pressure' ? e.systolic : Number((e.canonicalValue ?? e.value).toFixed(1)), label: `${e.valueText} ${e.unit || ''}`.trim() })),
     trend: [...previousScores, ...(score != null ? [{ name: 'This report', score }] : [])],
-    extraction: { method, fileType: extraction.fileType, pages: extraction.pages, characters: text.length, ocrConfidence: extraction.ocrConfidence, valuesFound: evaluated.length },
+    extraction: { method, fileType: extraction.fileType, pages: extraction.pages, pagesProcessed: extraction.pagesProcessed ?? extraction.pages, partial: Boolean(extraction.partial), imageOrientation: extraction.imageOrientation ?? null, characters: text.length, ocrConfidence: extraction.ocrConfidence, valuesFound: evaluated.length, externalDataConsent: externalDataConsent === true },
     warnings: unique(warnings),
     limitations,
     disclaimer: DISCLAIMER,

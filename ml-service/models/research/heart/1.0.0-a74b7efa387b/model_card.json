@@ -1,0 +1,482 @@
+{
+  "modelVersion": "1.0.0+a74b7efa387b",
+  "datasetKey": "heart",
+  "trainedAt": "2026-12-28T09:40:34+00:00",
+  "status": "research-only-not-serving",
+  "intendedUse": "Educational research comparison only; not clinically validated and not for diagnosis.",
+  "task": "Binary classification of UCI Heart Disease (processed Cleveland subset) source target under the documented derived mapping.",
+  "dataset": {
+    "id": "uci-heart-45-cleveland",
+    "name": "UCI Heart Disease (processed Cleveland subset)",
+    "sourceUrl": "https://archive.ics.uci.edu/dataset/45/heart+disease",
+    "license": "CC BY 4.0",
+    "sourceFile": {
+      "file": "processed.cleveland.data",
+      "sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+      "byteLength": 18461
+    },
+    "audit": {
+      "rows": 303,
+      "nativeTargetCounts": {
+        "0": 164,
+        "1": 55,
+        "2": 36,
+        "3": 35,
+        "4": 13
+      },
+      "derivedTargetCounts": {
+        "0": 164,
+        "1": 139
+      },
+      "missingByFeature": {
+        "ca": 4,
+        "thal": 2
+      },
+      "exactDuplicateRows": 0,
+      "sourceTargetPreserved": true
+    }
+  },
+  "target": {
+    "nativeColumn": "num",
+    "mapping": {
+      "0": 0,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1
+    },
+    "labels": {
+      "0": "no disease label (num=0)",
+      "1": "disease label (num=1\u20134)"
+    },
+    "positiveLabel": "heart-disease-present"
+  },
+  "preprocessing": {
+    "features": [
+      "age",
+      "trestbps",
+      "chol",
+      "thalach",
+      "oldpeak",
+      "sex",
+      "cp",
+      "fbs",
+      "restecg",
+      "exang",
+      "slope",
+      "ca",
+      "thal"
+    ],
+    "numericFeatures": [
+      "age",
+      "trestbps",
+      "chol",
+      "thalach",
+      "oldpeak"
+    ],
+    "categoricalFeatures": [
+      "sex",
+      "cp",
+      "fbs",
+      "restecg",
+      "exang",
+      "slope",
+      "ca",
+      "thal"
+    ],
+    "steps": [
+      "numeric median imputation",
+      "categorical most-frequent imputation",
+      "one-hot encoding",
+      "standard scaling in logistic regression only"
+    ],
+    "fittedOn": "training partition / training CV fold only; no preprocessing fit on validation or test data",
+    "excludedFeatures": []
+  },
+  "trainingConfig": {
+    "seed": 42,
+    "split": "stratified 60/20/20 split; train split is the only input to preprocessing fits and CV tuning",
+    "splitSizes": {
+      "train": 181,
+      "validation": 61,
+      "test": 61
+    },
+    "cv": "5-fold stratified cross-validation on training partition only for logistic regression and random forest",
+    "scoringForTuning": "ROC-AUC",
+    "decisionThreshold": 0.5,
+    "candidateModelFamilies": [
+      "dummy_most_frequent",
+      "logistic_regression",
+      "random_forest"
+    ],
+    "primaryArtifact": "random_forest",
+    "selectionNote": "Random Forest artifact is retained per project request; validation metrics compare all families. Test data was not used for tuning."
+  },
+  "tuning": {
+    "dummy_most_frequent": {
+      "search": "fixed majority-class baseline",
+      "bestParameters": {}
+    },
+    "logistic_regression": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "C": 0.1
+      },
+      "meanCvRocAuc": 0.8830089009287925,
+      "stdCvRocAuc": 0.0477733141510312,
+      "candidateCount": 3
+    },
+    "random_forest": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "max_depth": 6,
+        "max_features": "sqrt",
+        "min_samples_leaf": 3,
+        "n_estimators": 150
+      },
+      "meanCvRocAuc": 0.8952225232198142,
+      "stdCvRocAuc": 0.0364283571400387,
+      "candidateCount": 8
+    }
+  },
+  "evaluation": {
+    "dummy_most_frequent": {
+      "train": {
+        "n": 181,
+        "threshold": 0.5,
+        "accuracy": 0.5414364640883977,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 98,
+          "fp": 0,
+          "fn": 83,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 98,
+            "precision": 0.5414364640883977,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7025089605734767
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 83,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "validation": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.5409836065573771,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 33,
+          "fp": 0,
+          "fn": 28,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.5409836065573771,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7021276595744681
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "test": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.5409836065573771,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 33,
+          "fp": 0,
+          "fn": 28,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.5409836065573771,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7021276595744681
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      }
+    },
+    "logistic_regression": {
+      "train": {
+        "n": 181,
+        "threshold": 0.5,
+        "accuracy": 0.8397790055248618,
+        "precision": 0.8375,
+        "recall": 0.8072289156626506,
+        "specificity": 0.8673469387755102,
+        "f1": 0.8220858895705522,
+        "rocAuc": 0.9184902876813376,
+        "confusionMatrix": {
+          "tn": 85,
+          "fp": 13,
+          "fn": 16,
+          "tp": 67
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 98,
+            "precision": 0.8415841584158416,
+            "recall": 0.8673469387755102,
+            "specificity": 0.8072289156626506,
+            "f1": 0.8542713567839196
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 83,
+            "precision": 0.8375,
+            "recall": 0.8072289156626506,
+            "specificity": 0.8673469387755102,
+            "f1": 0.8220858895705522
+          }
+        }
+      },
+      "validation": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.819672131147541,
+        "precision": 0.7575757575757576,
+        "recall": 0.8928571428571429,
+        "specificity": 0.7575757575757576,
+        "f1": 0.819672131147541,
+        "rocAuc": 0.9393939393939393,
+        "confusionMatrix": {
+          "tn": 25,
+          "fp": 8,
+          "fn": 3,
+          "tp": 25
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.8928571428571429,
+            "recall": 0.7575757575757576,
+            "specificity": 0.8928571428571429,
+            "f1": 0.819672131147541
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.7575757575757576,
+            "recall": 0.8928571428571429,
+            "specificity": 0.7575757575757576,
+            "f1": 0.819672131147541
+          }
+        }
+      },
+      "test": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.9180327868852459,
+        "precision": 0.9259259259259259,
+        "recall": 0.8928571428571429,
+        "specificity": 0.9393939393939394,
+        "f1": 0.9090909090909091,
+        "rocAuc": 0.9556277056277057,
+        "confusionMatrix": {
+          "tn": 31,
+          "fp": 2,
+          "fn": 3,
+          "tp": 25
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.9117647058823529,
+            "recall": 0.9393939393939394,
+            "specificity": 0.8928571428571429,
+            "f1": 0.9253731343283582
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.9259259259259259,
+            "recall": 0.8928571428571429,
+            "specificity": 0.9393939393939394,
+            "f1": 0.9090909090909091
+          }
+        }
+      }
+    },
+    "random_forest": {
+      "train": {
+        "n": 181,
+        "threshold": 0.5,
+        "accuracy": 0.9392265193370166,
+        "precision": 0.9390243902439024,
+        "recall": 0.927710843373494,
+        "specificity": 0.9489795918367347,
+        "f1": 0.9333333333333333,
+        "rocAuc": 0.9815588886156872,
+        "confusionMatrix": {
+          "tn": 93,
+          "fp": 5,
+          "fn": 6,
+          "tp": 77
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 98,
+            "precision": 0.9393939393939394,
+            "recall": 0.9489795918367347,
+            "specificity": 0.927710843373494,
+            "f1": 0.9441624365482234
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 83,
+            "precision": 0.9390243902439024,
+            "recall": 0.927710843373494,
+            "specificity": 0.9489795918367347,
+            "f1": 0.9333333333333333
+          }
+        }
+      },
+      "validation": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.8524590163934426,
+        "precision": 0.8064516129032258,
+        "recall": 0.8928571428571429,
+        "specificity": 0.8181818181818182,
+        "f1": 0.847457627118644,
+        "rocAuc": 0.9448051948051948,
+        "confusionMatrix": {
+          "tn": 27,
+          "fp": 6,
+          "fn": 3,
+          "tp": 25
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.9,
+            "recall": 0.8181818181818182,
+            "specificity": 0.8928571428571429,
+            "f1": 0.8571428571428571
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.8064516129032258,
+            "recall": 0.8928571428571429,
+            "specificity": 0.8181818181818182,
+            "f1": 0.847457627118644
+          }
+        }
+      },
+      "test": {
+        "n": 61,
+        "threshold": 0.5,
+        "accuracy": 0.8360655737704918,
+        "precision": 0.8,
+        "recall": 0.8571428571428571,
+        "specificity": 0.8181818181818182,
+        "f1": 0.8275862068965517,
+        "rocAuc": 0.9350649350649349,
+        "confusionMatrix": {
+          "tn": 27,
+          "fp": 6,
+          "fn": 4,
+          "tp": 24
+        },
+        "classWise": {
+          "0": {
+            "label": "no disease label (num=0)",
+            "support": 33,
+            "precision": 0.8709677419354839,
+            "recall": 0.8181818181818182,
+            "specificity": 0.8571428571428571,
+            "f1": 0.84375
+          },
+          "1": {
+            "label": "disease label (num=1\u20134)",
+            "support": 28,
+            "precision": 0.8,
+            "recall": 0.8571428571428571,
+            "specificity": 0.8181818181818182,
+            "f1": 0.8275862068965517
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Small historical Cleveland cohort; no external validation or clinical validation.",
+    "Binary target merges native num categories 1\u20134 and is a research convention, not a diagnosis.",
+    "Source has no patient identifier suitable for grouped splitting.",
+    "Missing ca and thal values are imputed from training folds only."
+  ],
+  "environment": {
+    "python": "3.12.10",
+    "scikitLearn": "1.9.1",
+    "pandas": "3.0.6",
+    "numpy": "2.5.5"
+  },
+  "artifact": {
+    "randomForestFile": "heart-random_forest-1.0.0-a74b7efa387b.joblib",
+    "randomForestSha256": "54e56ec72d240e4f99d760203c3d6a041e0b9a139106458c019f7e85492f01f0",
+    "comparisonFiles": {
+      "dummy_most_frequent": "heart-dummy_most_frequent-1.0.0-a74b7efa387b.joblib",
+      "logistic_regression": "heart-logistic_regression-1.0.0-a74b7efa387b.joblib"
+    },
+    "comparisonSha256": {
+      "dummy_most_frequent": "9108282378a0727cdfea90576493a266f0d8f844ec763fabde11c8011fba0392",
+      "logistic_regression": "09f81d4dd3f0e904896cf267555e86b61bc5e6de9f89b5b971ced958b4cc5ff1"
+    }
+  }
+}

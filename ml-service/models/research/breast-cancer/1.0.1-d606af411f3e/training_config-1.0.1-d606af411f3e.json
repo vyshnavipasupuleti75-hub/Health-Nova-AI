@@ -1,0 +1,39 @@
+{
+  "seed": 42,
+  "datasetKey": "breast-cancer",
+  "datasetSha256": "d606af411f3e5be8a317a5a8b652b425aaf0ff38ca683d5327ffff94c3695f4a",
+  "candidateFamilies": [
+    "dummy_most_frequent",
+    "logistic_regression",
+    "random_forest"
+  ],
+  "tuning": {
+    "dummy_most_frequent": {
+      "search": "fixed majority-class baseline",
+      "bestParameters": {}
+    },
+    "logistic_regression": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "C": 0.1
+      },
+      "meanCvRocAuc": 0.9927499787034672,
+      "stdCvRocAuc": 0.008933739114832681,
+      "candidateCount": 3
+    },
+    "random_forest": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "max_depth": null,
+        "max_features": "sqrt",
+        "min_samples_leaf": 1,
+        "n_estimators": 300
+      },
+      "meanCvRocAuc": 0.9859795553283925,
+      "stdCvRocAuc": 0.011262539180837227,
+      "candidateCount": 8
+    }
+  }
+}

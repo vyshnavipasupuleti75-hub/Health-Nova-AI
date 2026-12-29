@@ -1,0 +1,518 @@
+{
+  "modelVersion": "1.0.1+d606af411f3e",
+  "datasetKey": "breast-cancer",
+  "trainedAt": "2026-12-28T09:43:47+00:00",
+  "status": "research-only-not-serving",
+  "intendedUse": "Educational research comparison only; not clinically validated and not for diagnosis.",
+  "task": "Binary classification of Breast Cancer Wisconsin (Diagnostic) source target under the documented derived mapping.",
+  "dataset": {
+    "id": "uci-wdbc-17",
+    "name": "Breast Cancer Wisconsin (Diagnostic)",
+    "sourceUrl": "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic",
+    "license": "CC BY 4.0",
+    "sourceFile": {
+      "file": "wdbc.data",
+      "sha256": "d606af411f3e5be8a317a5a8b652b425aaf0ff38ca683d5327ffff94c3695f4a",
+      "byteLength": 124103
+    },
+    "audit": {
+      "rows": 569,
+      "nativeTargetCounts": {
+        "B": 357,
+        "M": 212
+      },
+      "derivedTargetCounts": {
+        "0": 357,
+        "1": 212
+      },
+      "missingByFeature": {},
+      "exactDuplicateRows": 0,
+      "sourceTargetPreserved": true,
+      "excludedSourceColumn": "id"
+    }
+  },
+  "target": {
+    "nativeColumn": "diagnosis",
+    "mapping": {
+      "B": 0,
+      "M": 1
+    },
+    "labels": {
+      "0": "benign",
+      "1": "malignant"
+    },
+    "positiveLabel": "malignant"
+  },
+  "preprocessing": {
+    "features": [
+      "radius_mean",
+      "texture_mean",
+      "perimeter_mean",
+      "area_mean",
+      "smoothness_mean",
+      "compactness_mean",
+      "concavity_mean",
+      "concave_points_mean",
+      "symmetry_mean",
+      "fractal_dimension_mean",
+      "radius_se",
+      "texture_se",
+      "perimeter_se",
+      "area_se",
+      "smoothness_se",
+      "compactness_se",
+      "concavity_se",
+      "concave_points_se",
+      "symmetry_se",
+      "fractal_dimension_se",
+      "radius_worst",
+      "texture_worst",
+      "perimeter_worst",
+      "area_worst",
+      "smoothness_worst",
+      "compactness_worst",
+      "concavity_worst",
+      "concave_points_worst",
+      "symmetry_worst",
+      "fractal_dimension_worst"
+    ],
+    "numericFeatures": [
+      "radius_mean",
+      "texture_mean",
+      "perimeter_mean",
+      "area_mean",
+      "smoothness_mean",
+      "compactness_mean",
+      "concavity_mean",
+      "concave_points_mean",
+      "symmetry_mean",
+      "fractal_dimension_mean",
+      "radius_se",
+      "texture_se",
+      "perimeter_se",
+      "area_se",
+      "smoothness_se",
+      "compactness_se",
+      "concavity_se",
+      "concave_points_se",
+      "symmetry_se",
+      "fractal_dimension_se",
+      "radius_worst",
+      "texture_worst",
+      "perimeter_worst",
+      "area_worst",
+      "smoothness_worst",
+      "compactness_worst",
+      "concavity_worst",
+      "concave_points_worst",
+      "symmetry_worst",
+      "fractal_dimension_worst"
+    ],
+    "categoricalFeatures": [],
+    "steps": [
+      "numeric median imputation",
+      "standard scaling in logistic regression only"
+    ],
+    "fittedOn": "training partition / training CV fold only; no preprocessing fit on validation or test data",
+    "excludedFeatures": [
+      "id"
+    ]
+  },
+  "trainingConfig": {
+    "seed": 42,
+    "split": "stratified 60/20/20 split; train split is the only input to preprocessing fits and CV tuning",
+    "splitSizes": {
+      "train": 341,
+      "validation": 114,
+      "test": 114
+    },
+    "cv": "5-fold stratified cross-validation on training partition only for logistic regression and random forest",
+    "scoringForTuning": "ROC-AUC",
+    "decisionThreshold": 0.5,
+    "candidateModelFamilies": [
+      "dummy_most_frequent",
+      "logistic_regression",
+      "random_forest"
+    ],
+    "primaryArtifact": "random_forest",
+    "selectionNote": "Random Forest artifact is retained per project request; validation metrics compare all families. Test data was not used for tuning."
+  },
+  "tuning": {
+    "dummy_most_frequent": {
+      "search": "fixed majority-class baseline",
+      "bestParameters": {}
+    },
+    "logistic_regression": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "C": 0.1
+      },
+      "meanCvRocAuc": 0.9927499787034672,
+      "stdCvRocAuc": 0.008933739114832681,
+      "candidateCount": 3
+    },
+    "random_forest": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "max_depth": null,
+        "max_features": "sqrt",
+        "min_samples_leaf": 1,
+        "n_estimators": 300
+      },
+      "meanCvRocAuc": 0.9859795553283925,
+      "stdCvRocAuc": 0.011262539180837227,
+      "candidateCount": 8
+    }
+  },
+  "evaluation": {
+    "dummy_most_frequent": {
+      "train": {
+        "n": 341,
+        "threshold": 0.5,
+        "accuracy": 0.6275659824046921,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 214,
+          "fp": 0,
+          "fn": 127,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 214,
+            "precision": 0.6275659824046921,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7711711711711712
+          },
+          "1": {
+            "label": "malignant",
+            "support": 127,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "validation": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.6228070175438597,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 71,
+          "fp": 0,
+          "fn": 43,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 71,
+            "precision": 0.6228070175438597,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7675675675675676
+          },
+          "1": {
+            "label": "malignant",
+            "support": 43,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "test": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.631578947368421,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0,
+        "rocAuc": 0.5,
+        "confusionMatrix": {
+          "tn": 72,
+          "fp": 0,
+          "fn": 42,
+          "tp": 0
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 72,
+            "precision": 0.631578947368421,
+            "recall": 1.0,
+            "specificity": 0.0,
+            "f1": 0.7741935483870968
+          },
+          "1": {
+            "label": "malignant",
+            "support": 42,
+            "precision": 0.0,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "f1": 0.0
+          }
+        }
+      }
+    },
+    "logistic_regression": {
+      "train": {
+        "n": 341,
+        "threshold": 0.5,
+        "accuracy": 0.9824046920821115,
+        "precision": 0.984,
+        "recall": 0.968503937007874,
+        "specificity": 0.9906542056074766,
+        "f1": 0.9761904761904762,
+        "rocAuc": 0.9950327470748399,
+        "confusionMatrix": {
+          "tn": 212,
+          "fp": 2,
+          "fn": 4,
+          "tp": 123
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 214,
+            "precision": 0.9814814814814815,
+            "recall": 0.9906542056074766,
+            "specificity": 0.968503937007874,
+            "f1": 0.986046511627907
+          },
+          "1": {
+            "label": "malignant",
+            "support": 127,
+            "precision": 0.984,
+            "recall": 0.968503937007874,
+            "specificity": 0.9906542056074766,
+            "f1": 0.9761904761904762
+          }
+        }
+      },
+      "validation": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.9912280701754386,
+        "precision": 1.0,
+        "recall": 0.9767441860465116,
+        "specificity": 1.0,
+        "f1": 0.9882352941176471,
+        "rocAuc": 1.0,
+        "confusionMatrix": {
+          "tn": 71,
+          "fp": 0,
+          "fn": 1,
+          "tp": 42
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 71,
+            "precision": 0.9861111111111112,
+            "recall": 1.0,
+            "specificity": 0.9767441860465116,
+            "f1": 0.993006993006993
+          },
+          "1": {
+            "label": "malignant",
+            "support": 43,
+            "precision": 1.0,
+            "recall": 0.9767441860465116,
+            "specificity": 1.0,
+            "f1": 0.9882352941176471
+          }
+        }
+      },
+      "test": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.9824561403508771,
+        "precision": 1.0,
+        "recall": 0.9523809523809523,
+        "specificity": 1.0,
+        "f1": 0.975609756097561,
+        "rocAuc": 0.9973544973544973,
+        "confusionMatrix": {
+          "tn": 72,
+          "fp": 0,
+          "fn": 2,
+          "tp": 40
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 72,
+            "precision": 0.972972972972973,
+            "recall": 1.0,
+            "specificity": 0.9523809523809523,
+            "f1": 0.9863013698630136
+          },
+          "1": {
+            "label": "malignant",
+            "support": 42,
+            "precision": 1.0,
+            "recall": 0.9523809523809523,
+            "specificity": 1.0,
+            "f1": 0.975609756097561
+          }
+        }
+      }
+    },
+    "random_forest": {
+      "train": {
+        "n": 341,
+        "threshold": 0.5,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0,
+        "rocAuc": 1.0,
+        "confusionMatrix": {
+          "tn": 214,
+          "fp": 0,
+          "fn": 0,
+          "tp": 127
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 214,
+            "precision": 1.0,
+            "recall": 1.0,
+            "specificity": 1.0,
+            "f1": 1.0
+          },
+          "1": {
+            "label": "malignant",
+            "support": 127,
+            "precision": 1.0,
+            "recall": 1.0,
+            "specificity": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "validation": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.9649122807017544,
+        "precision": 0.975609756097561,
+        "recall": 0.9302325581395349,
+        "specificity": 0.9859154929577465,
+        "f1": 0.9523809523809523,
+        "rocAuc": 0.9968883065836881,
+        "confusionMatrix": {
+          "tn": 70,
+          "fp": 1,
+          "fn": 3,
+          "tp": 40
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 71,
+            "precision": 0.958904109589041,
+            "recall": 0.9859154929577465,
+            "specificity": 0.9302325581395349,
+            "f1": 0.9722222222222222
+          },
+          "1": {
+            "label": "malignant",
+            "support": 43,
+            "precision": 0.975609756097561,
+            "recall": 0.9302325581395349,
+            "specificity": 0.9859154929577465,
+            "f1": 0.9523809523809523
+          }
+        }
+      },
+      "test": {
+        "n": 114,
+        "threshold": 0.5,
+        "accuracy": 0.9824561403508771,
+        "precision": 0.9761904761904762,
+        "recall": 0.9761904761904762,
+        "specificity": 0.9861111111111112,
+        "f1": 0.9761904761904762,
+        "rocAuc": 0.9970238095238095,
+        "confusionMatrix": {
+          "tn": 71,
+          "fp": 1,
+          "fn": 1,
+          "tp": 41
+        },
+        "classWise": {
+          "0": {
+            "label": "benign",
+            "support": 72,
+            "precision": 0.9861111111111112,
+            "recall": 0.9861111111111112,
+            "specificity": 0.9761904761904762,
+            "f1": 0.9861111111111112
+          },
+          "1": {
+            "label": "malignant",
+            "support": 42,
+            "precision": 0.9761904761904762,
+            "recall": 0.9761904761904762,
+            "specificity": 0.9861111111111112,
+            "f1": 0.9761904761904762
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Small historical FNA-derived dataset; features are numeric measurements, not raw medical images.",
+    "No external validation or clinical validation; model scores are not diagnostic probabilities.",
+    "The source ID column is excluded from predictors."
+  ],
+  "environment": {
+    "python": "3.12.10",
+    "scikitLearn": "1.9.1",
+    "pandas": "3.0.6",
+    "numpy": "2.5.5"
+  },
+  "artifact": {
+    "randomForestFile": "breast-cancer-random_forest-1.0.1-d606af411f3e.joblib",
+    "randomForestSha256": "20615392cc993cfdf18a53270ad2b6840e6107ef071f18ab1422ccd79aa83e10",
+    "comparisonFiles": {
+      "dummy_most_frequent": "breast-cancer-dummy_most_frequent-1.0.1-d606af411f3e.joblib",
+      "logistic_regression": "breast-cancer-logistic_regression-1.0.1-d606af411f3e.joblib"
+    },
+    "comparisonSha256": {
+      "dummy_most_frequent": "307e35fd4fc3e608e259f6f53b3d0ca307e891b4d673c5aa372267ad6f8645e6",
+      "logistic_regression": "1b88688d2316977f21a00ef91fc3834329d972780c2652a6dc2dc927070a7305"
+    },
+    "companionFiles": {
+      "featureSchema": "feature_schema-1.0.1-d606af411f3e.json",
+      "splitMetadata": "split_metadata-1.0.1-d606af411f3e.json",
+      "trainingConfig": "training_config-1.0.1-d606af411f3e.json",
+      "evaluationReport": "evaluation_report-1.0.1-d606af411f3e.json"
+    },
+    "companionSha256": {
+      "featureSchema": "47139df976eb75cda7eed7dd82ac8ae4b057b882afa6dec38163ad1412a9fd3f",
+      "splitMetadata": "f3d2cfb8bbd87200195b4e2ea438468468dec7e6974e429c1353d26080375ef1",
+      "trainingConfig": "9d7fc304dc1d9374024fd1796a3d396921b3c478c0f5da78ba732ea74f9c459e",
+      "evaluationReport": "5e6e3843d6aa2fc586a964cea08eb4aca09b374ed0b1f9c0bfd082b6a76ee1b3"
+    }
+  }
+}

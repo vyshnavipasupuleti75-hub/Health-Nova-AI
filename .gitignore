@@ -1,24 +1,40 @@
 node_modules/
-frontend/node_modules/
-backend/node_modules/
-backend/uploads/*
-!backend/uploads/.gitkeep
+**/node_modules/
 
-# Secrets: only the *.env.example templates are committed
+# Python environments, bytecode and caches
+.venv/
+venv/
+**/.venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets: only example templates are committed
 .env
 .env.*
 !.env.example
-backend/.env
-frontend/.env
 
-# Build output, caches, logs
+# Local data, generated screenshots and runtime user files
+artifacts/
+ml-service/data/raw/*
+!ml-service/data/raw/SOURCE.md
+!ml-service/data/raw/RETRIEVAL_VERIFICATION.md
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Generated output and logs
 dist/
-backend/.cache/
+coverage/
 *.log
 npm-debug.log*
-coverage/
+backend/.cache/
 
-# Local editor/OS/tooling files
+# Local editor and OS files
 .DS_Store
 Thumbs.db
 .vscode/

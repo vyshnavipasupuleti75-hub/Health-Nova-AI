@@ -4,12 +4,15 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { makePdf } from './helpers/makePdf.js';
 import { analyzeReport, INSUFFICIENT_MESSAGE, NORMAL_MESSAGE } from '../services/reportAnalysis.js';
 import { buildReportPrompt, validateAIExplanation } from '../services/reportAI.js';
 import { parseReportText } from '../services/labParser.js';
 import { evaluateMeasurement, deriveFindings } from '../services/clinicalRules.js';
-import { extractReportText } from '../services/reportExtraction.js';
+import { extractReportText, summarizeOcrPages } from '../services/reportExtraction.js';
 
 process.env.AI_PROVIDER = 'local';
 
@@ -38,6 +41,47 @@ test('PDF extraction returns the real text of each report', async () => {
   assert.match(a.text, /HbA1c 8\.4/);
   assert.match(b.text, /TSH 12\.5/);
   assert.notEqual(a.text, b.text);
+});
+
+test('radiology document is classified as unsupported and does not enter laboratory interpretation', async () => {
+  const analysis = await analyzeLines(['RADIOLOGY REPORT', 'MRI brain without contrast', 'Impression: synthetic demonstration text.']);
+  assert.equal(analysis.routing.category, 'radiology');
+  assert.equal(analysis.routing.supported, false);
+  assert.equal(analysis.routing.message, 'Analysis is not available for this file type yet.');
+  assert.equal(analysis.reportType, 'Radiology report');
+  assert.equal(analysis.measurements.length, 0);
+  assert.equal(analysis.mlPrediction.status, 'out-of-scope');
+  assert.equal(analysis.aiExplanation.outcome, 'unsupported-input');
+});
+
+test('scanned PDF OCR summary identifies unreadable, unavailable, and low-confidence pages without adding text', () => {
+  const result = summarizeOcrPages([
+    { pageNumber: 1, text: 'Synthetic lab text', confidence: 82 },
+    { pageNumber: 2, text: '', confidence: 42 },
+    { pageNumber: 3, text: '', confidence: null, error: 'OCR unavailable' },
+  ]);
+  assert.match(result.text, /Synthetic lab text/);
+  assert.doesNotMatch(result.text, /page 2|page 3/);
+  assert.deepEqual(result.unreadablePages, [2]);
+  assert.deepEqual(result.ocrUnavailablePages, [3]);
+  assert.deepEqual(result.lowConfidencePages, [2]);
+  assert.equal(result.ocrConfidence, 62);
+  assert.equal(result.warnings.length, 3);
+  assert.ok(result.warnings.every((warning) => /page\(s\):/.test(warning)));
+});
+
+test('scanned PDF renderer reports unavailable OCR without crashing when language data cannot be fetched', async (t) => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), 'healthnova-ocr-test-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  const result = await extractReportText(makePdf([]), {
+    ocrCacheDirectory: cache,
+    fetchImpl: async () => { throw new TypeError('synthetic offline network'); },
+  });
+  assert.equal(result.method, 'pdf-no-text-layer');
+  assert.deepEqual(result.ocrUnavailablePages, [1]);
+  assert.deepEqual(result.unreadablePages, []);
+  assert.equal(result.ocrConfidence, null);
+  assert.ok(result.warnings.some((warning) => /page\(s\): 1/.test(warning)));
 });
 
 for (const name of Object.keys(REPORTS)) {
@@ -124,13 +168,23 @@ test('every report produces a different analysis and no values leak between repo
   for (const value of ['182', '264', '8.4']) assert.ok(!thyroidText.includes(`"valueText":"${value}"`));
 });
 
-test('glucose 280 vs glucose 90 give different results (no unit or range printed)', async () => {
-  const high = await analyzeLines(['Lab report', 'Glucose 280']);
-  const normal = await analyzeLines(['Lab report', 'Glucose 90']);
+// Phase 1 (units): glucose is reported in mg/dL or mmol/L, so a value with NO unit and NO printed range is not classified against a
+// built-in range (that would rest on a guessed unit). With the unit printed, the built-in adult range still applies and different
+// values still give different results.
+test('glucose 280 vs glucose 90 give different results when the unit is printed (no range printed)', async () => {
+  const high = await analyzeLines(['Lab report', 'Glucose 280 mg/dL']);
+  const normal = await analyzeLines(['Lab report', 'Glucose 90 mg/dL']);
   assert.ok(ids(high).includes('diabetes-range'));
   assert.equal(high.measurements[0].referenceSource, 'default-adult');
   assert.equal(normal.possibleConditions.length, 0);
   assert.notEqual(high.summary, normal.summary);
+});
+
+test('glucose with no unit and no range is not classified from a guessed unit', async () => {
+  const high = await analyzeLines(['Lab report', 'Glucose 280']);
+  assert.equal(high.measurements[0].status, 'unknown');
+  assert.equal(high.possibleConditions.length, 0);
+  assert.equal(high.insufficientInformation, true);
 });
 
 test('mmol/L glucose is converted before guideline thresholds are applied', async () => {
@@ -182,7 +236,7 @@ test('a value with a lost decimal point (OCR) is flagged, excluded, and not sent
 });
 
 test('a non-PDF file renamed to .pdf is rejected', async () => {
-  await assert.rejects(() => analyzeReport({ buffer: Buffer.from('hello, this is not a pdf'), mimeType: 'application/pdf' }), /not a valid PDF/);
+  await assert.rejects(() => analyzeReport({ buffer: Buffer.from('hello, this is not a pdf'), mimeType: 'application/pdf' }), /Only valid PDF, JPEG, and PNG reports are supported/);
 });
 
 test('Gemini prompt contains this report’s actual values and differs per report', () => {

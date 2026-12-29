@@ -1,0 +1,267 @@
+{
+  "split": {
+    "method": "stratified participant-level random split",
+    "seed": 42,
+    "trainRows": 1748,
+    "testRows": 583,
+    "trainParticipants": 1748,
+    "testParticipants": 583
+  },
+  "label": "DIQ010: ever told by a doctor/health professional diabetes (1) versus no (2); not current clinical diagnosis",
+  "features": [
+    "LBXGH",
+    "LBXGLU"
+  ],
+  "models": {
+    "majorityClassBaseline": {
+      "accuracy": 0.8803,
+      "precision": null,
+      "sensitivity": 0.0,
+      "recall": 0.0,
+      "specificity": 1.0,
+      "f1": null,
+      "weightedConfusionMatrix": {
+        "tn": 51224605.9096,
+        "fp": 0.0,
+        "fn": 6965345.7101,
+        "tp": 0.0
+      },
+      "rocAuc": 0.5,
+      "prAuc": 0.1197,
+      "confusionMatrix": {
+        "tn": 480.0,
+        "fp": 0.0,
+        "fn": 103.0,
+        "tp": 0.0
+      },
+      "confidenceInterval95PsuBootstrap": {
+        "accuracy": [
+          0.8641,
+          0.8946
+        ],
+        "precision": null,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "recall": [
+          0.0,
+          0.0
+        ],
+        "specificity": [
+          1.0,
+          1.0
+        ],
+        "f1": null,
+        "rocAuc": [
+          0.5,
+          0.5
+        ],
+        "prAuc": [
+          0.1054,
+          0.1359
+        ]
+      }
+    },
+    "logisticRegression": {
+      "accuracy": 0.945,
+      "precision": 0.8966,
+      "sensitivity": 0.611,
+      "recall": 0.611,
+      "specificity": 0.9904,
+      "f1": 0.7267,
+      "weightedConfusionMatrix": {
+        "tn": 50733932.0964,
+        "fp": 490673.8132,
+        "fn": 2709732.3313,
+        "tp": 4255613.3788
+      },
+      "rocAuc": 0.9813,
+      "prAuc": 0.8637,
+      "confusionMatrix": {
+        "tn": 469.0,
+        "fp": 11.0,
+        "fn": 39.0,
+        "tp": 64.0
+      },
+      "confidenceInterval95PsuBootstrap": {
+        "accuracy": [
+          0.9294,
+          0.9615
+        ],
+        "precision": [
+          0.8338,
+          0.9469
+        ],
+        "sensitivity": [
+          0.5018,
+          0.7362
+        ],
+        "recall": [
+          0.5018,
+          0.7362
+        ],
+        "specificity": [
+          0.9857,
+          0.9949
+        ],
+        "f1": [
+          0.6316,
+          0.8175
+        ],
+        "rocAuc": [
+          0.972,
+          0.9884
+        ],
+        "prAuc": [
+          0.8131,
+          0.9141
+        ]
+      }
+    },
+    "randomForest": {
+      "accuracy": 0.9593,
+      "precision": 0.8193,
+      "sensitivity": 0.8465,
+      "recall": 0.8465,
+      "specificity": 0.9746,
+      "f1": 0.8327,
+      "weightedConfusionMatrix": {
+        "tn": 49924091.5192,
+        "fp": 1300514.3905,
+        "fn": 1069116.247,
+        "tp": 5896229.4631
+      },
+      "rocAuc": 0.9805,
+      "prAuc": 0.855,
+      "confusionMatrix": {
+        "tn": 460.0,
+        "fp": 20.0,
+        "fn": 23.0,
+        "tp": 80.0
+      },
+      "confidenceInterval95PsuBootstrap": {
+        "accuracy": [
+          0.9448,
+          0.9729
+        ],
+        "precision": [
+          0.7564,
+          0.887
+        ],
+        "sensitivity": [
+          0.7684,
+          0.9085
+        ],
+        "recall": [
+          0.7684,
+          0.9085
+        ],
+        "specificity": [
+          0.9631,
+          0.9855
+        ],
+        "f1": [
+          0.7744,
+          0.8843
+        ],
+        "rocAuc": [
+          0.9708,
+          0.9884
+        ],
+        "prAuc": [
+          0.7941,
+          0.9251
+        ]
+      }
+    },
+    "reportRuleThresholdReference": {
+      "accuracy": 0.9462,
+      "precision": 0.738,
+      "sensitivity": 0.8542,
+      "recall": 0.8542,
+      "specificity": 0.9588,
+      "f1": 0.7919,
+      "weightedConfusionMatrix": {
+        "tn": 49112122.8089,
+        "fp": 2112483.1008,
+        "fn": 1015265.434,
+        "tp": 5950080.2761
+      },
+      "rocAuc": 0.9065,
+      "prAuc": 0.6479,
+      "confusionMatrix": {
+        "tn": 450.0,
+        "fp": 30.0,
+        "fn": 21.0,
+        "tp": 82.0
+      },
+      "confidenceInterval95PsuBootstrap": {
+        "accuracy": [
+          0.929,
+          0.9618
+        ],
+        "precision": [
+          0.6631,
+          0.8189
+        ],
+        "sensitivity": [
+          0.7778,
+          0.9171
+        ],
+        "recall": [
+          0.7778,
+          0.9171
+        ],
+        "specificity": [
+          0.9437,
+          0.9738
+        ],
+        "f1": [
+          0.7257,
+          0.8492
+        ],
+        "rocAuc": [
+          0.8656,
+          0.9383
+        ],
+        "prAuc": [
+          0.554,
+          0.7358
+        ]
+      }
+    }
+  },
+  "dataset": {
+    "name": "NHANES 2017-2018 linked diabetes questionnaire and laboratory files",
+    "source": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles",
+    "fileSha256": {
+      "DEMO_J.XPT": "c0b46e0345ea19404928656277c8b0d10b0cca348a9b2fe4fc3c67e8b7ee73ec",
+      "DIQ_J.XPT": "1ecbf5360dfc331d1efbf32198553dc30e9a1f4cff0a907ed30ca72bac797f89",
+      "GHB_J.XPT": "35f07094573a0061a03ed609a5a363b34eb1b1c7065d1623b43d72e132a8a654",
+      "GLU_J.XPT": "5b38897d0d7bfbc69dd9ca74ffdaf2f6a9bed5a91d4a7bf46e07f1332cc3379e"
+    },
+    "cohortCounts": {
+      "joined": 3036,
+      "adultKnownTarget": 2457,
+      "afterKnownPregnancyExclusion": 2436,
+      "completeWeightedLabCases": 2331,
+      "positive": 412,
+      "negative": 1919,
+      "uniqueParticipants": 2331,
+      "uniqueStrata": 15,
+      "uniqueStratumPsuPairs": 30
+    },
+    "cohortDefinition": "Age 20+, DIQ010=1/2, not recorded currently pregnant, complete HbA1c and fasting glucose, positive fasting subsample weight.",
+    "surveyWeight": "WTSAF2YR; training and test metrics use fasting subsample weights.",
+    "intendedUse": "Offline statistical research only; not an individual diagnosis or user-facing prediction."
+  },
+  "limitations": [
+    "The target is self-reported prior clinician diagnosis, not a current adjudicated diabetes diagnosis.",
+    "US 2017-2018 sample; not externally validated for HealthNova users or other populations.",
+    "Only complete cases with both exact report lab features and positive fasting-subsample weights are included.",
+    "NHANES public-use data may be used for statistical analysis/reporting only; do not deploy individual predictions without a written determination that use is permitted.",
+    "Current pregnancy exclusion depends on NHANES examination data; HealthNova report upload does not provide a validated pregnancy-status eligibility check.",
+    "An observational held-out test does not establish clinical utility, diagnosis, calibration, or transportability."
+  ]
+}

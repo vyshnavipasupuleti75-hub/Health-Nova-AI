@@ -1,0 +1,39 @@
+{
+  "seed": 42,
+  "datasetKey": "heart",
+  "datasetSha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+  "candidateFamilies": [
+    "dummy_most_frequent",
+    "logistic_regression",
+    "random_forest"
+  ],
+  "tuning": {
+    "dummy_most_frequent": {
+      "search": "fixed majority-class baseline",
+      "bestParameters": {}
+    },
+    "logistic_regression": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "C": 0.1
+      },
+      "meanCvRocAuc": 0.8830089009287925,
+      "stdCvRocAuc": 0.0477733141510312,
+      "candidateCount": 3
+    },
+    "random_forest": {
+      "search": "5-fold stratified CV on training partition only",
+      "scoring": "ROC-AUC",
+      "bestParameters": {
+        "max_depth": 6,
+        "max_features": "sqrt",
+        "min_samples_leaf": 3,
+        "n_estimators": 150
+      },
+      "meanCvRocAuc": 0.8952225232198142,
+      "stdCvRocAuc": 0.0364283571400387,
+      "candidateCount": 8
+    }
+  }
+}

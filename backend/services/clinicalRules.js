@@ -5,33 +5,15 @@
 //    thresholds (ADA, KDIGO, ACC/AHA, NCEP ATP III, WHO). Findings are never presented as a
 //    confirmed diagnosis, and none is produced without supporting values from the report.
 import { ANALYTE_BY_KEY } from './labCatalog.js';
+import { severityTable } from './clinicalThresholds.js';
+import { selectApplicableRange, hasLabAlert } from './labParser.js';
 
 const POSITIVE = /^(reactive|positive|detected|present|trace|\+{1,4}|[1-4]\+)$/i;
 const NEGATIVE = /^(non[\s-]?reactive|negative|not\s+detected|nil|absent|normal)$/i;
 
-// Canonical-unit thresholds that change severity regardless of the printed range.
-const SEVERITY = {
-  hemoglobin: { criticalLow: 7, markedLow: 8, criticalHigh: 20 },
-  wbc: { criticalLow: 2000, criticalHigh: 30000, markedHigh: 20000, markedLow: 3000 },
-  anc: { criticalLow: 500, markedLow: 1000 },
-  platelets: { criticalLow: 20000, markedLow: 50000, criticalHigh: 1000000 },
-  glucose_fasting: { criticalLow: 54, criticalHigh: 400, markedHigh: 250 },
-  glucose_random: { criticalLow: 54, criticalHigh: 400, markedHigh: 300 },
-  glucose_pp: { criticalLow: 54, criticalHigh: 400, markedHigh: 300 },
-  potassium: { criticalLow: 3.0, criticalHigh: 6.0 },
-  sodium: { criticalLow: 125, criticalHigh: 155 },
-  calcium: { criticalLow: 7, criticalHigh: 12 },
-  egfr: { criticalLow: 15, markedLow: 30 },
-  triglycerides: { markedHigh: 500, criticalHigh: 1000 },
-  bilirubin_total: { markedHigh: 3 },
-  alt: { markedHigh: 275 }, ast: { markedHigh: 200 },
-  inr: { markedHigh: 3, criticalHigh: 5 },
-  spo2: { criticalLow: 90, markedLow: 93 },
-  heart_rate: { criticalHigh: 130, markedHigh: 120, criticalLow: 40, markedLow: 50 },
-  respiratory_rate: { criticalHigh: 28, markedHigh: 24, criticalLow: 8 },
-  temperature: { criticalHigh: 40, markedHigh: 39, criticalLow: 35 },
-  gcs: { criticalLow: 12.5, markedLow: 14.5 },
-};
+// Canonical-unit thresholds that change severity regardless of the printed range. They live in clinicalThresholds.js, which records
+// for each one whether a source and a clinician sign-off exist (today none does, so none may be described as clinically validated).
+const SEVERITY = severityTable();
 
 const fmt = (n) => (n == null ? '' : Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2))));
 
@@ -46,11 +28,21 @@ function pickDefaultRange(analyte, sex) {
   return [lows.length ? Math.min(...lows) : null, highs.length ? Math.max(...highs) : null];
 }
 
-function severityFor(m, status, value, low, high) {
+// The unit was missing and the test is reported on more than one scale, so the canonical value is only a guess.
+const unitUnsafe = (m) => Boolean(m.unitAssumed && m.unitAmbiguous);
+
+// Adult-only rules are never applied to someone under 18. Age is only known when it is printed on the report; with no age the adult
+// rules still apply unchanged (nothing here can detect an age that is not there).
+const isMinor = (patient) => patient?.age != null && patient.age < 18;
+
+function severityFor(m, status, value, low, high, minor = false) {
   if (status === 'normal' || status === 'unknown' || status === 'info' || status === 'implausible') return 'none';
-  const t = SEVERITY[m.key] || {};
+  // The fixed critical / marked limits are adult figures: for a child severity comes only from the distance beyond the report's own range.
+  const t = minor ? {} : SEVERITY[m.key] || {};
   const c = m.canonicalValue;
-  if (c != null) {
+  // A critical / marked cut-off is a number in the canonical unit. It is applied only when the unit is verified: a value whose unit
+  // had to be guessed from several possible scales (mg/dL vs mmol/L ...) is judged by its distance from the printed range alone.
+  if (c != null && !unitUnsafe(m)) {
     if ((t.criticalLow != null && c < t.criticalLow) || (t.criticalHigh != null && c > t.criticalHigh)) return 'critical';
     if ((t.markedLow != null && c < t.markedLow) || (t.markedHigh != null && c > t.markedHigh)) return 'marked';
   }
@@ -63,9 +55,13 @@ function severityFor(m, status, value, low, high) {
 
 export function evaluateMeasurement(m, patient = {}) {
   const analyte = ANALYTE_BY_KEY[m.key] || {};
-  const result = { ...m, status: 'unknown', severity: 'none', rangeUsed: null };
+  const minor = isMinor(patient);
+  // The laboratory's own critical-level flag is recorded as a fact. It never changes the status or severity below, and no urgency is derived from it.
+  const result = { ...m, status: 'unknown', severity: 'none', rangeUsed: null, labAlert: hasLabAlert(m.flags), ...(minor ? { paediatric: true } : {}) };
 
   if (m.key === 'blood_pressure') {
+    // The blood-pressure classes below are adult guideline classes: a child's blood pressure is not classified with them.
+    if (minor) { result.paediatricNotInterpreted = true; return result; }
     const { systolic: s, diastolic: d } = m;
     result.rangeUsed = { text: 'below 120/80 mmHg (ACC/AHA adult guideline)', source: 'guideline' };
     result.status = s >= 130 || d >= 80 ? 'high' : s < 90 || d < 60 ? 'low' : 'normal';
@@ -90,27 +86,43 @@ export function evaluateMeasurement(m, patient = {}) {
   }
 
   const value = m.value;
-  const range = m.reportRange;
+  let range = m.reportRange;
+  // Several printed ranges (male / female, adult / child, age bands): one is used only when the patient's details identify it.
+  // Otherwise the result is left unclassified; the first range is never taken by default.
+  if (m.reportRanges?.length) {
+    const picked = selectApplicableRange(m.reportRanges, patient);
+    if (picked.range) range = picked.range; else result.rangeAmbiguous = picked.ambiguous;
+  }
   const rangeScaleMismatch = range && value && ((range.high && value / range.high > 100) || (range.low && range.low / value > 100));
   const flags = (m.flags || []).join(' ');
+  if (rangeScaleMismatch) result.rangeIgnored = true; // a printed range exists but does not fit the value's scale: not used, and flagged for review
 
-  if (range && (range.low != null || range.high != null) && !rangeScaleMismatch) {
+  if (range && (range.low != null || range.high != null) && !rangeScaleMismatch && !m.unitMismatch) {
     result.rangeUsed = { low: range.low, high: range.high, text: range.text, unit: m.unit, source: 'report' };
     const cmpValue = m.comparator?.startsWith('<') && range.high != null ? Math.min(value, range.high) : value;
     if (range.high != null && cmpValue > range.high) result.status = 'high';
     else if (range.low != null && cmpValue < range.low) result.status = 'low';
     else result.status = 'normal';
-    result.severity = severityFor(m, result.status, value, range.low, range.high);
+    result.severity = severityFor(m, result.status, value, range.low, range.high, minor);
+    // A printed H/L flag that disagrees with the printed range is surfaced for review, never silently resolved.
+    const flagged = /\b(H|HIGH|HH|↑)\b/.test(flags) ? 'high' : /\b(L|LOW|LL|↓)\b/.test(flags) ? 'low' : null;
+    if (flagged && flagged !== result.status) result.flagConflict = { flagged, computed: result.status };
     return result;
   }
 
   if (/\b(H|HIGH|HH|↑)\b/.test(flags) || /\b(L|LOW|LL|↓)\b/.test(flags)) {
     result.status = /\b(H|HIGH|HH|↑)\b/.test(flags) ? 'high' : 'low';
     result.rangeUsed = { text: 'flagged on report', source: 'report-flag' };
-    result.severity = severityFor(m, result.status, null, null, null);
+    result.severity = severityFor(m, result.status, null, null, null, minor);
     return result;
   }
 
+  // Unclassified: several printed ranges that could not be matched, a unit that does not belong to the test, or a missing unit on a
+  // test that is reported on more than one scale. No built-in range is applied to any of these.
+  if (result.rangeAmbiguous || m.unitMismatch || unitUnsafe(m)) return result;
+
+  // The built-in ranges are for adults. For a child no range is applied, so a normal paediatric value is not called abnormal.
+  if (minor) { result.minorWithoutRange = true; return result; }
   const fallback = pickDefaultRange(analyte, patient.sex);
   if (fallback && m.canonicalValue != null) {
     const [low, high] = fallback;
@@ -137,9 +149,10 @@ function makeContext(evaluated, patient) {
   return {
     patient,
     get: usable,
-    val: (key) => usable(key)?.canonicalValue ?? null,
+    // A value whose unit was only guessed is not used by guideline thresholds.
+    val: (key) => (usable(key) && !unitUnsafe(usable(key)) ? usable(key).canonicalValue ?? null : null),
     // Null-safe "less than": a missing value must never count as low (null < 92 is true in JS).
-    below: (key, limit) => usable(key)?.canonicalValue != null && usable(key).canonicalValue < limit,
+    below: (key, limit) => usable(key) != null && !unitUnsafe(usable(key)) && usable(key).canonicalValue != null && usable(key).canonicalValue < limit,
     status: (key) => usable(key)?.status ?? null,
     high: (key) => usable(key)?.status === 'high',
     low: (key) => usable(key)?.status === 'low',
@@ -461,6 +474,8 @@ const URGENCY_ORDER = { urgent: 0, soon: 1, routine: 2 };
 const EVIDENCE_ORDER = { strong: 0, moderate: 1, limited: 2 };
 
 export function deriveFindings(evaluated, patient = {}) {
+  // Every rule below uses adult cut-offs (guideline figures or adult ranges). None is applied to someone under 18; no paediatric cut-off exists here.
+  if (isMinor(patient)) return [];
   const context = makeContext(evaluated, patient);
   return RULES.map((rule) => rule(context)).filter(Boolean)
     .sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || EVIDENCE_ORDER[a.evidenceLevel] - EVIDENCE_ORDER[b.evidenceLevel]);

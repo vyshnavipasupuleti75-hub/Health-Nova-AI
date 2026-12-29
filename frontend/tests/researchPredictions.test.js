@@ -118,10 +118,13 @@ test('dashboard routes and navigation expose research separately from upload, re
   const app = fs.readFileSync(path.join(here, '../src/App.jsx'), 'utf8');
   const layout = fs.readFileSync(path.join(here, '../src/layouts/DashboardLayout.jsx'), 'utf8');
   const upload = fs.readFileSync(path.join(here, '../src/pages/Upload/Upload.jsx'), 'utf8');
+  const skinPage = fs.readFileSync(path.join(here, '../src/pages/ResearchPredictions/SkinLesionResearch.jsx'), 'utf8');
   const chat = fs.readFileSync(path.join(here, '../src/components/ChatPanel.jsx'), 'utf8');
   assert.match(app, /path="\/research-predictions\/heart"/);
   assert.match(app, /path="\/research-predictions\/breast-cancer"/);
+  assert.match(app, /path="\/research-predictions\/skin-lesion"/);
   assert.match(layout, /'Research Predictions'/);
   assert.doesNotMatch(upload, /research-predictions/);
+  assert.doesNotMatch(skinPage, /uploadReport|\/reports\/upload/);
   assert.doesNotMatch(chat, /research-predictions/);
 });

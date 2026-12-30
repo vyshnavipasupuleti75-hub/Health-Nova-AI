@@ -9,14 +9,14 @@ const SPECIFIC = /\b(?:patient['’]?s?\s*name|name\s+of\s+(?:the\s+)?patient|pt
 const GENERIC = /^\s*[•●▪*\-]?\s*(?:name|patient)\s*[:=\-–—]\s*/i;
 const LABEL_ONLY = /^\s*(?:patient['’]?s?\s*name|name\s+of\s+(?:the\s+)?patient|pt\.?\s*name)\s*[:=\-–—]?\s*$/i;
 // Where the name ends: two or more spaces, a tab, the next field label, a bracket, or the first token containing a digit.
-const STOP = /\s{2,}|\t|\s*[|(\[]|\s+(?:age|sex|gender|dob|d\.o\.b\.?|date|uhid|mrn|reg(?:istration)?|lab|sample|ref(?:erred)?|collected|phone|mobile|contact|visit|bill|report(?:ed)?|barcode|specimen|order|id|years?|yrs?)\b|\s+\S*\d/i;
+const STOP = /\s{2,}|\t|\s*[|(\[]|\s+(?:patient\s+id|age|sex|gender|dob|d\.o\.b\.?|date|uhid|mrn|reg(?:istration)?|lab|ref(?:erred)?|collected|phone|mobile|contact|visit|bill|report(?:ed)?|barcode|specimen|order|id|years?|yrs?)\b|\s+\S*\d/i;
 const PLACEHOLDER = /^(?:n\/?a|na|nil|none|null|undefined|unknown|patient|name|test|sample|redacted|anonymi[sz]ed|not\s+(?:available|provided|stated|mentioned)|x{2,}|\*+|-+|_+|\.+)$/i;
 const NOT_A_PERSON = /\b(?:lab|laboratory|laboratories|diagnostics?|hospital|clinic|centre|center|pathology|healthcare|pvt|ltd|limited|institute|medical|report)\b/i;
 const DOCTOR = /^\s*(?:dr|doctor|prof|consultant)\b\.?/i;
 
 function clean(raw) {
   if (!raw) return null;
-  let value = ` ${raw}`.split(STOP)[0].replace(/^[\s:=\-–—]+/, '').replace(/[\s,;:|\-–—]+$/, '');
+  let value = ` ${raw}`.split(/\s+patient\s+id\b/i)[0].split(STOP)[0].replace(/^[\s:=\-–—]+/, '').replace(/[\s,;:|\-–—]+$/, '');
   if (value.length < 2 || value.length > 60) return null;
   if (/\d/.test(value) || /redacted|\[.*\]|^\W+$/i.test(value) || PLACEHOLDER.test(value)) return null;
   if (DOCTOR.test(value) || NOT_A_PERSON.test(value)) return null;

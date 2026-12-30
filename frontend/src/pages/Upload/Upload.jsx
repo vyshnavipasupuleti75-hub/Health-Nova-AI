@@ -23,7 +23,6 @@ export default function Upload() {
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState('');
   const [processing, setProcessing] = useState(false);
-  const [externalDataConsent, setExternalDataConsent] = useState(false);
   const input = useRef();
   const navigate = useNavigate();
 
@@ -33,7 +32,6 @@ export default function Upload() {
     if (!allowed.has(next.type)) return setStatus('Select a PDF, JPEG, or PNG report. The server will verify the file contents.');
     if (next.size <= 0) return setStatus('The selected file is empty. Choose the original report.');
     if (next.size > MAX_UPLOAD_BYTES) return setStatus('Please select a file no larger than 10 MiB.');
-    setExternalDataConsent(false);
     setFile(next);
   };
 
@@ -44,7 +42,6 @@ export default function Upload() {
       setStatus('Uploading and reading your report... image reports can take up to a minute.');
       const data = new FormData();
       data.append('report', file);
-      data.append('externalDataConsent', String(externalDataConsent));
       const response = await uploadReport(data);
       const report = response.data.report;
       localStorage.setItem('analysis', JSON.stringify(report.analysis));
@@ -81,10 +78,8 @@ export default function Upload() {
       {file && <div className="file-preview">
         <FiFile aria-hidden="true" />
         <div><b>{file.name}</b><small>{(file.size / (1024 * 1024)).toFixed(2)} MiB · Ready to submit</small></div>
-        <button type="button" disabled={processing} onClick={() => { setFile(null); setExternalDataConsent(false); }} aria-label="Remove selected file"><FiX aria-hidden="true" /></button>
+        <button type="button" disabled={processing} onClick={() => setFile(null)} aria-label="Remove selected file"><FiX aria-hidden="true" /></button>
       </div>}
-
-
 
       {status && <div className={`processing-status${processing ? ' loading' : ''}`} role={processing ? 'status' : 'alert'} aria-live="polite">
         {processing && <span aria-hidden="true" />}<p>{status}</p>

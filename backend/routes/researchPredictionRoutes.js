@@ -18,6 +18,12 @@ const skinLesionRateLimit = createRateLimiter({
   code: 'SKIN_RESEARCH_RATE_LIMIT',
   keyFor: (req) => req.user?._id ? `user:${req.user._id}` : `ip:${req.ip || req.socket?.remoteAddress || 'unknown'}`,
 });
+function requireSkinPredictionEnabled(req, res, next) {
+  if (String(process.env.ENABLE_SKIN_LESION_PREDICTION ?? 'false').toLowerCase() !== 'true') {
+    return res.status(503).json({ status: 'unavailable', message: 'Skin lesion research prediction is disabled by configuration.' });
+  }
+  return next();
+}
 const skinImageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: SKIN_UPLOAD_MAX_BYTES, files: 1, fields: 0, fieldNameSize: 64 },
@@ -42,5 +48,5 @@ function receiveSkinImage(req, res, next) {
   });
 }
 
-router.post('/skin-lesion', skinLesionRateLimit, receiveSkinImage, skinLesionPrediction());
+router.post('/skin-lesion', requireSkinPredictionEnabled, skinLesionRateLimit, receiveSkinImage, skinLesionPrediction());
 export default router;

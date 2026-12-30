@@ -6,6 +6,8 @@ pandas==3.0.6
 numpy>=2.0
 joblib>=1.4
 fastapi==0.143.3
+# CPU-only skin inference dependencies; the endpoint remains disabled unless
+# ENABLE_SKIN_LESION_MODEL=true and the pinned checkpoint is installed.
 torch==2.14.1+cpu
 torchvision==0.29.1+cpu
 Pillow==13.0.0

@@ -30,10 +30,20 @@ test('removed UI elements stay removed from the report view (and the old oversiz
 
 test('lab table keeps real extracted values and flags abnormal rows subtly', () => {
   for (const col of ['item.valueText', 'item.unit', 'item.referenceRange', 'statusText(item.status)']) assert.ok(view.includes(col), col);
+  assert.deepEqual(['positive', 'negative', 'equivocal', 'reported', 'elevated'].map(statusText), ['Positive', 'Negative', 'Equivocal', 'Reported', 'Elevated']);
+  assert.match(view, /data\.reportType\?\.startsWith\('Pathology'\)/);
+  assert.match(view, /item\.referenceSource==="default-adult"/);
   const css = read('styles/analysis.css');
   assert.match(css, /\.values-table tr\.row-high/);
   assert.match(css, /overflow-wrap:anywhere/);
   assert.match(css, /data-theme="dark"\] \.values-table tr\.row-high/, 'dark-mode row styling');
+});
+
+test('qualitative reports omit empty charts and suggestion blocks while keeping findings and the report values table', () => {
+  for (const guard of ['showDistribution&&', 'showOutOfRange&&', 'showMetrics&&', 'hasVitals&&', 'showTrend&&', 'some(hasItems)', 'hasDietContent&&', 'hasMedicalContent&&']) assert.ok(view.includes(guard), guard);
+  assert.match(view, /WDBC breast-cancer research model/);
+  assert.match(view, /Values Read From Your Report/);
+  assert.match(view + read('utils/resultStatus.js'), /qualified clinician or pathologist/);
 });
 
 test('Save, Discard and Download PDF share one button style', () => {
@@ -185,10 +195,13 @@ test('NAV5 Escape closes an open drawer and returns focus to the toggle; it list
   assert.match(effect, /e\.key==='Escape'/); assert.match(effect, /closeDrawer\(\)/, 'Escape uses the same close-and-restore-focus function as a link click');
   assert.match(effect, /removeEventListener\('keydown'/, 'the listener is removed when the drawer closes');
 });
-test('NAV6 the remaining routes stay in navigation and Research Predictions has no user-facing route or link', () => {
+test('NAV6 the remaining routes stay in navigation and skin research is explicitly feature gated', () => {
   for (const to of ['/dashboard', '/home', '/upload', '/analysis', '/history', '/chatbot', '/profile', '/settings']) assert.ok(layout.includes(`['${to}'`), to);
-  assert.doesNotMatch(layout, /research-predictions|Research Predictions/);
-  assert.doesNotMatch(read('App.jsx'), /research-predictions|ResearchPredictions|HeartResearchPrediction|BreastCancerResearchPrediction|SkinLesionResearch/);
+  assert.match(layout, /research-predictions\/skin-lesion/);
+  assert.match(read('App.jsx'), /path="\/research-predictions\/skin-lesion"/);
+  const page = read('pages/SkinLesionResearch/SkinLesionResearch.jsx');
+  assert.match(page, /VITE_ENABLE_SKIN_LESION/);
+  assert.match(page, /Unavailable: skin lesion research inference is disabled/);
   assert.match(layout, /<NavLink key=\{to\} to=\{to\} onClick=\{closeDrawer\}>/, 'link clicks still close the drawer');
   assert.match(layout, /<aside[^>]*>[\s\S]*<button className="logout"[\s\S]*<\/aside>/);
   assert.match(layout, /<main className="main-content"><Outlet\/><\/main><FloatingChat\/>/);
@@ -238,8 +251,8 @@ test('CHART1 every chart carries an accessible name built from its own data, and
   assert.match(view, /<Pie [^>]*rootTabIndex=\{-1\}/, 'the pie\'s inner group (which cannot be named through this library) is not a separate tab stop');
   assert.doesNotMatch(names, /'chart'|"chart"/, 'no bare generic name');
 });
-test('trend history empty state describes saved report history and contains no fabricated dates', () => {
-  assert.match(view, /Save another analysed report to see a trend\. Only your saved reports are included\./);
+test('trend chart is hidden unless multiple numeric lab values are available', () => {
+  assert.match(view, /showTrend=numericLabValues&&data\.trend\.length>1/);
   assert.doesNotMatch(view, /October 17|October 18/);
 });
 test('SCROLL1 the table scroller is a named region taken from its visible heading, focusable only while it really scrolls', () => {
@@ -373,7 +386,7 @@ test('SAFE6 the page never says "no major abnormality" or "no out-of-range value
   assert.equal(noReassurance({ unrecognisedResults: [{ flags: [] }] }), false, 'an unflagged unreadable line keeps the existing text');
   assert.equal(noReassurance({ paediatricNotInterpreted: true }), true);
   assert.equal(noReassurance({}), false); assert.equal(noReassurance(undefined), false);
-  assert.match(view, /neutral\?NO_FINDING_NEUTRAL:/); assert.match(view, /neutral\?NO_OUT_OF_RANGE_NEUTRAL:/);
+  assert.match(view, /neutral\?NO_FINDING_NEUTRAL:/); assert.match(view, /showOutOfRange&&/);
   assert.doesNotMatch(NO_FINDING_NEUTRAL + NO_OUT_OF_RANGE_NEUTRAL, /no major abnormality|routine|within (the )?range|normal/i);
   assert.match(NO_FINDING_NEUTRAL, /does not make the report reassuring/);
 });
@@ -383,10 +396,15 @@ test('SAFE7 the lab-alert and under-18 wording never claims urgency that no appr
   assert.doesNotMatch(view.slice(view.indexOf('lab-alert-banner'), view.indexOf('unrecognised-banner')), /urgent/i, 'the lab-alert banner markup does not use the urgent style');
 });
 
-test('PHASE1 external processing consent UI is removed while upload keeps the explicit false API field', () => {
-  assert.match(upload, /useState\(false\).*externalDataConsent/s);
-  assert.match(upload, /data\.append\('externalDataConsent', String\(externalDataConsent\)\)/);
-  assert.doesNotMatch(upload, /Optional external processing|external-ai-consent|I consent to send this report/);
+test('upload report has no AI opt-in checkbox, state, label, or consent form field', () => {
+  assert.doesNotMatch(upload, /externalDataConsent|Allow an AI explanation|external-ai-consent/);
+  assert.match(upload, /data\.append\('report', file\)/);
+});
+test('Skin research is absent from the sidebar unless the Vite flag is exactly true', () => {
+  const layout = read('layouts/DashboardLayout.jsx');
+  assert.match(layout, /VITE_ENABLE_SKIN_LESION/);
+  assert.match(layout, /toLowerCase\(\)==='true'/);
+  assert.match(layout, /research-predictions\/skin-lesion/);
 });
 test('PHASE1 partial OCR is visible and report persistence failure has a distinct user message', () => {
   assert.match(view, /data\.extraction\?\.partial/);

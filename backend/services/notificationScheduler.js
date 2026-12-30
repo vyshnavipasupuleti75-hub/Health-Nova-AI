@@ -38,3 +38,8 @@ export function startNotificationScheduler() {
   }, TICK_MS);
   timer.unref();
 }
+
+export function stopNotificationScheduler() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}

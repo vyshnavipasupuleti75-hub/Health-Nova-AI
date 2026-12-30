@@ -1,7 +1,7 @@
 import {NavLink,Outlet,useNavigate} from 'react-router-dom';
-import {FiActivity,FiClock,FiHome,FiLogOut,FiMenu,FiSettings,FiUploadCloud,FiUser} from 'react-icons/fi';
+import {FiActivity,FiClock,FiHome,FiLogOut,FiMenu,FiSettings,FiUploadCloud,FiUser,FiTarget} from 'react-icons/fi';
 import {FaRobot} from 'react-icons/fa6';import {useEffect,useRef,useState} from 'react';import Logo from '../components/Logo';import FloatingChat from '../components/FloatingChat';import NightSky from '../components/NightSky';import {useAuth} from '../auth/AuthContext';import '../styles/dashboard.css';
-const links=[['/dashboard',FiActivity,'Dashboard'],['/home',FiHome,'Home'],['/upload',FiUploadCloud,'Upload Report'],['/analysis',FiActivity,'Analysis'],['/history',FiClock,'Report History'],['/chatbot',FaRobot,'Chatbot'],['/profile',FiUser,'Profile'],['/settings',FiSettings,'Settings']];
+const links=[['/dashboard',FiActivity,'Dashboard'],['/home',FiHome,'Home'],['/upload',FiUploadCloud,'Upload Report'],['/analysis',FiActivity,'Analysis'],['/history',FiClock,'Report History'],...(String((import.meta.env || {}).VITE_ENABLE_SKIN_LESION || '').toLowerCase()==='true'?[['/research-predictions/skin-lesion',FiTarget,'Skin research']]:[]),['/chatbot',FaRobot,'Chatbot'],['/profile',FiUser,'Profile'],['/settings',FiSettings,'Settings']];
 export default function DashboardLayout(){const [open,setOpen]=useState(false);const toggleRef=useRef(null);const navigate=useNavigate();const {logout:clearAuth}=useAuth();
 // The one way the drawer closes (link click or Escape). Focus goes back to the toggle, because the link that had focus is about to be hidden with the drawer;
 // on wide screens the toggle is not displayed, so focus() does nothing and focus stays on the link in the always-visible sidebar.

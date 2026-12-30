@@ -14,8 +14,7 @@ test('Upload Report browser harness requires guarded mode, exact disposable URI,
   assert.ok(source.indexOf("fetch(`${API_URL}/ready`)") < source.indexOf('await register(primary)'), 'database readiness is checked before account creation');
 });
 
-test('browser E2E scope uses synthetic Upload Report flows and contains no Research Predictions paths', () => {
+test('browser E2E scope remains focused on synthetic Upload Report flows', () => {
   for (const route of ['/upload', '/reports/upload', '/history', '/reports/']) assert.ok(source.includes(route), route);
   assert.match(source, /SYNTHETIC LAB/);
-  assert.doesNotMatch(source, /research-predictions|Research Predictions|ml-service|model checkpoint/i);
 });

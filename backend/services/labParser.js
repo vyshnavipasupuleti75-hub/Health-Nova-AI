@@ -27,6 +27,11 @@ export function parseNumber(text) {
 
 function normaliseLine(line) {
   return line
+    .replace(/\$/g, '')
+    .replace(/\\times\s*/gi, 'x')
+    .replace(/\\wedge\s*/gi, '^')
+    .replace(/[{}]/g, '')
+    .replace(/[|]+/g, ' ')
     .replace(/[₂²]/g, '2').replace(/[₃³]/g, '3')
     .replace(/[–—−]/g, '-')
     .replace(/\t+/g, ' ')
@@ -395,7 +400,14 @@ export function parseReportText(text = '') {
   const measurements = [];
   const conflicts = [];
   const seen = new Set();
-  const lines = String(text).split(/\r?\n/).map(normaliseLine).filter(Boolean);
+  const cleanedText = String(text)
+    .replace(/\$/g, '')
+    .replace(/\\times\s*/gi, 'x')
+    .replace(/\\wedge\s*/gi, '^')
+    .replace(/[{}]/g, '')
+    .replace(/[|]+/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ');
+  const lines = cleanedText.split(/\r?\n/).map(normaliseLine).filter(Boolean);
   // Which lines sit under a urine heading (needed because the same word, e.g. "glucose", means different tests).
   const urineAfter = []; let urine = false;
   for (const line of lines) { if (isSectionHeader(line)) urine = /urine|urinalysis/i.test(line); urineAfter.push(urine); }
@@ -421,5 +433,5 @@ export function parseReportText(text = '') {
       measurements.push(measurement);
     }
   }
-  return { patient: parsePatientDetails(text), measurements, conflicts, unrecognised, unrecognisedResults };
+  return { patient: parsePatientDetails(cleanedText), measurements, conflicts, unrecognised, unrecognisedResults };
 }

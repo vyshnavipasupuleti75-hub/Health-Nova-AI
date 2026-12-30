@@ -142,19 +142,24 @@ test('proxy masks unexpected internal server errors', async () => {
 
 test('controller returns safe status codes for validation and unavailable outcomes', async () => {
   const bad = makeResponseRecorder();
-  await skinLesionPrediction(async () => ({ status: 'invalid-input', statusCode: 415, message: 'Only images.' }))({ file: upload() }, bad);
+  const enabledEnv = { ENABLE_SKIN_LESION_PREDICTION: 'true' };
+  await skinLesionPrediction(async () => ({ status: 'invalid-input', statusCode: 415, message: 'Only images.' }), enabledEnv)({ file: upload() }, bad);
   assert.equal(bad.statusCode, 415);
   const unavailable = makeResponseRecorder();
-  await skinLesionPrediction(async () => ({ status: 'unavailable', message: 'Unavailable.', requestId: 'request-id' }))({ file: upload() }, unavailable);
+  await skinLesionPrediction(async () => ({ status: 'unavailable', message: 'Unavailable.', requestId: 'request-id' }), enabledEnv)({ file: upload() }, unavailable);
   assert.equal(unavailable.statusCode, 503);
   assert.equal(unavailable.body.requestId, 'request-id');
   const missing = makeResponseRecorder();
-  await skinLesionPrediction(async () => { throw new Error('must not call'); })({}, missing);
+  await skinLesionPrediction(async () => { throw new Error('must not call'); }, enabledEnv)({}, missing);
   assert.equal(missing.statusCode, 400);
+  const disabled = makeResponseRecorder();
+  await skinLesionPrediction(async () => { throw new Error('Python must not be called'); }, {})({ file: upload() }, disabled);
+  assert.equal(disabled.statusCode, 503);
+  assert.match(disabled.body.message, /disabled/i);
 });
 
 test('Express skin route requires JWT, forwards valid requests, and rejects invalid/oversized uploads', async (t) => {
-  const oldEnv = { JWT_SECRET: process.env.JWT_SECRET, ML_SERVICE_URL: process.env.ML_SERVICE_URL, ML_SERVICE_API_KEY: process.env.ML_SERVICE_API_KEY, ML_SERVICE_TIMEOUT_MS: process.env.ML_SERVICE_TIMEOUT_MS };
+  const oldEnv = { JWT_SECRET: process.env.JWT_SECRET, ML_SERVICE_URL: process.env.ML_SERVICE_URL, ML_SERVICE_API_KEY: process.env.ML_SERVICE_API_KEY, ML_SERVICE_TIMEOUT_MS: process.env.ML_SERVICE_TIMEOUT_MS, ENABLE_SKIN_LESION_PREDICTION: process.env.ENABLE_SKIN_LESION_PREDICTION };
   const oldFetch = globalThis.fetch;
   const oldFindById = User.findById;
   const userId = `skin-test-${Date.now()}-${Math.random()}`;
@@ -162,6 +167,7 @@ test('Express skin route requires JWT, forwards valid requests, and rejects inva
   process.env.ML_SERVICE_URL = ENV.ML_SERVICE_URL;
   process.env.ML_SERVICE_API_KEY = ENV.ML_SERVICE_API_KEY;
   process.env.ML_SERVICE_TIMEOUT_MS = ENV.ML_SERVICE_TIMEOUT_MS;
+  process.env.ENABLE_SKIN_LESION_PREDICTION = 'true';
   User.findById = () => ({ select: async () => ({ _id: userId }) });
 
   const app = express();

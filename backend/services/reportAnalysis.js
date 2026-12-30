@@ -4,7 +4,7 @@
 // Every number shown to the user comes from the uploaded report. Nothing here is hardcoded per
 // disease, and a report without readable values returns "Insufficient information".
 import { extractReportText } from './reportExtraction.js';
-import { parseReportText, hasLabAlert } from './labParser.js';
+import { parseReportText, parsePatientDetails, hasLabAlert } from './labParser.js';
 import { evaluateMeasurement, deriveFindings, describeMeasurement } from './clinicalRules.js';
 import { predictLiver } from './mlClient.js';
 import { selectPrimaryCondition } from './primaryCondition.js';
@@ -12,11 +12,15 @@ import { enrichFindings } from './evidenceContext.js';
 import { UNVALIDATED_NOTICE } from './clinicalThresholds.js';
 import { generateReportExplanation, isGeminiEnabled, transcribeReportWithGemini } from './reportAI.js';
 import { routeDocument } from './documentRouter.js';
+import { parsePathologyText } from './pathologyParser.js';
+import { predictResearch } from './researchPredictionClient.js';
 
 export const ANALYSIS_ENGINE_VERSION = '2.0.0';
 export const INSUFFICIENT_MESSAGE = 'Insufficient information for a reliable interpretation.';
 export const NORMAL_MESSAGE = 'Based on the available values, no major abnormality was identified.';
 const DISCLAIMER = 'This is an AI-assisted educational interpretation, not a medical diagnosis. Findings are possibilities based only on the values in this report and must be reviewed by a qualified healthcare professional.';
+const PATHOLOGY_DISCLAIMER = 'Educational and research review only; these extracted findings are not a diagnosis and require confirmation by a qualified clinician or pathologist.';
+const WDBC_NOTICE = 'The WDBC breast-cancer research model requires all 30 numeric fine-needle-aspirate (FNA) morphometry features (radius, texture, perimeter, area, smoothness, and related measures). Standard IHC or histopathology findings do not provide those features, so the model was not run.';
 
 const SEVERITY_WEIGHT = { critical: 40, marked: 20, moderate: 10, mild: 4 };
 const CATEGORY_LABEL = { blood: 'Blood count', metabolic: 'Diabetes & metabolism', cardiovascular: 'Heart & lipids', kidney: 'Kidney', liver: 'Liver', thyroid: 'Thyroid', electrolytes: 'Electrolytes', nutrition: 'Vitamins & iron', inflammation: 'Inflammation', coagulation: 'Clotting', 'tumour-marker': 'Tumour markers', urine: 'Urine', infection: 'Infection tests', vitals: 'Vital signs' };
@@ -26,6 +30,65 @@ function inferReportType(evaluated, fileType) {
   const parts = Object.entries(CATEGORY_LABEL).filter(([key]) => categories.has(key)).map(([, label]) => label);
   if (!parts.length) return fileType === 'application/pdf' ? 'PDF report' : 'Image report';
   return parts.length > 3 ? `Multi-panel report (${parts.slice(0, 3).join(', ')} +${parts.length - 3})` : parts.join(', ');
+}
+
+function pathologySummary(fields, wdbcResult = null) {
+  const profile = fields.filter((item) => !item.key.startsWith('wdbc_')).map((item) => `${item.name}: ${item.valueText}`).join('; ');
+  const modelNote = wdbcResult
+    ? wdbcResult.status === 'ok' ? ` A WDBC research model response was returned (model ${wdbcResult.modelVersion}); it is not a diagnosis and needs clinician review.` : ` WDBC research model status: ${wdbcResult.status}.`
+    : ` ${WDBC_NOTICE}`;
+  return `${profile ? `The report lists these pathology findings: ${profile}.` : 'No supported pathology or IHC fields could be extracted from this report.'} These are findings transcribed from the document, not a diagnosis; interpretation depends on the complete pathology report and clinical context.${modelNote} ${PATHOLOGY_DISCLAIMER}`;
+}
+
+async function analyzePathologyReport({ text, extraction, routing, parsed, requestId, aiDeps, externalDataConsent, mlOptions }) {
+  const patient = parsePatientDetails(parsed.normalizedText);
+  const findings = parsed.fields.map((item) => ({ ...item, patient }));
+  const fields = findings.map(({ patient: _patient, ...item }) => item);
+  let wdbcPrediction = { status: 'not-run', reason: WDBC_NOTICE };
+  if (parsed.wdbcFeatures) {
+    wdbcPrediction = await predictResearch({
+      dataset: 'breast-cancer', features: parsed.wdbcFeatures,
+      env: mlOptions.env || process.env, fetchImpl: mlOptions.fetchImpl || fetch,
+    });
+  }
+  const ruleBasedSummary = pathologySummary(fields, parsed.wdbcFeatures ? wdbcPrediction : null);
+  const evaluated = fields.map((item) => ({
+    key: item.key, name: item.name, label: item.label, value: item.value, valueText: item.valueText,
+    unit: item.unit, unitNormalised: item.unit.toLowerCase(), status: 'info', canonicalValue: null, canonicalUnit: null,
+  }));
+  let ai = { used: false, outcome: 'disabled', failure: externalDataConsent ? 'disabled' : 'consent-required', reason: externalDataConsent ? 'AI explanation is not enabled on this server' : 'External AI processing was not enabled because consent was not provided.' };
+  ai = await generateReportExplanation({
+    patient, evaluated, findings: [], reportType: 'Pathology and IHC report', mlPrediction: null,
+    pathologyContext: { fields, rawText: text },
+  }, requestId, { ...aiDeps, externalDataConsent });
+  const aiFooter = `${parsed.wdbcFeatures ? '' : ` ${WDBC_NOTICE}`} ${PATHOLOGY_DISCLAIMER}`;
+  const summary = ai.used ? `${ai.summary}${aiFooter}` : ruleBasedSummary;
+  const doctorExplanation = ai.used ? `${ai.doctorExplanation}${aiFooter}` : ruleBasedSummary;
+  const warnings = [...(extraction.warnings || [])];
+  if (String(extraction.method).includes('ocr')) warnings.push('Pathology values were read from an image by text recognition. Check every extracted field against the original report.');
+  if (!parsed.wdbcFeatures) warnings.push(WDBC_NOTICE);
+  const measurements = fields.map((item) => ({ ...item, reviewReasons: [] }));
+  const analysis = {
+    engineVersion: ANALYSIS_ENGINE_VERSION, reportDate: new Date().toISOString(), reportType: 'Pathology / IHC report', routing,
+    insufficientInformation: false, summary, doctorExplanation, ruleBasedSummary,
+    aiExplanation: ai.used
+      ? { used: true, outcome: ai.outcome, provider: ai.provider, model: ai.model, keyPoints: ai.keyPoints, questionsForDoctor: ai.questionsForDoctor, recovered: Boolean(ai.recovered), finishReason: ai.finishReason, attempts: ai.attempts }
+      : { used: false, outcome: ai.outcome, failure: ai.failure, reason: ai.reason, finishReason: ai.finishReason, attempts: ai.attempts },
+    prediction: parsed.wdbcFeatures ? `WDBC research model: ${wdbcPrediction.status}` : 'Pathology findings extracted',
+    mlPrediction: { status: 'out-of-scope', message: 'Numeric laboratory disease models were not run on qualitative pathology findings.' },
+    researchPrediction: wdbcPrediction, riskLevel: 'Unknown', riskScore: null, riskBasis: 'not-assessed', riskNote: PATHOLOGY_DISCLAIMER,
+    paediatricNotInterpreted: false, labAlerts: [], unrecognisedResults: [], score: null, patient, possibleConditions: [], primaryCondition: null,
+    urgentFindings: [], measurements, pathologyFindings: fields, reviewCount: 0,
+    keyFindings: fields.map((item) => `${item.name}: ${item.valueText}`),
+    observations: [`${fields.length} pathology finding${fields.length === 1 ? '' : 's'} extracted (${extraction.method})`],
+    abnormalValues: [], risks: [], recommendations: ['Review the complete report with a qualified clinician or pathologist.'],
+    lifestyleSuggestions: [], exerciseSuggestions: [], sleepSuggestions: [], hydrationSuggestions: [], stressSuggestions: [], medicineSuggestions: [],
+    dietPlan: { avoid: [], eatMore: [] },
+    medicalRecommendations: { consultation: 'A qualified clinician or pathologist should confirm and interpret these findings in clinical context.', additionalTests: [], monitoring: [], prevention: [] },
+    metrics: [], vitals: [], trend: [], extraction: { method: extraction.method, fileType: extraction.fileType, pages: extraction.pages, pagesProcessed: extraction.pagesProcessed ?? extraction.pages, partial: Boolean(extraction.partial), imageOrientation: extraction.imageOrientation ?? null, characters: text.length, ocrConfidence: extraction.ocrConfidence, valuesFound: fields.length, externalDataConsent: externalDataConsent === true },
+    warnings: unique(warnings), limitations: [PATHOLOGY_DISCLAIMER, WDBC_NOTICE], disclaimer: PATHOLOGY_DISCLAIMER,
+  };
+  return { analysis, extractedText: text, extraction: analysis.extraction, aiPrompt: ai.prompt || null };
 }
 
 // Why a value should be checked against the original report. Uncertain readings are marked here, never silently settled.
@@ -164,6 +227,9 @@ export async function analyzeReport({ buffer, mimeType, originalName, requestId 
   // 3. Structured values
   const initiallyParsed = parseReportText(text);
   const routing = routeDocument({ fileType: extraction.fileType || mimeType, text, measurementCount: initiallyParsed.measurements.length });
+  if (routing.category === 'pathology' && routing.supported) {
+    return analyzePathologyReport({ text, extraction, routing, parsed: parsePathologyText(text), requestId, aiDeps, externalDataConsent, mlOptions });
+  }
   let parsed = routing.supported ? initiallyParsed : parseReportText('');
 
   // Fallback: scanned PDF / unreadable photo -> Gemini transcription, then the same parser.
@@ -227,9 +293,7 @@ export async function analyzeReport({ buffer, mimeType, originalName, requestId 
     ? { used: false, outcome: 'unsupported-input', reason: routing.message }
     : insufficient
     ? { used: false, reason: 'Not requested: no values to explain' }
-    : externalDataConsent === true
-      ? await generateReportExplanation({ patient, evaluated, findings, reportType, mlPrediction, unreadFlagged: unrecognisedFlagged.length > 0 }, requestId, { ...aiDeps, externalDataConsent: true })
-      : { used: false, outcome: 'disabled', failure: 'consent-required', reason: 'External AI processing was not enabled because consent was not provided.' };
+    : await generateReportExplanation({ patient, evaluated, findings, reportType, mlPrediction, unreadFlagged: unrecognisedFlagged.length > 0 }, requestId, { ...aiDeps, externalDataConsent });
 
   // Scores derived only from this report's values
   const score = judged.length ? Math.round(((judged.length - abnormal.length) / judged.length) * 100) : null;

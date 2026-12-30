@@ -317,6 +317,7 @@ export async function extractReportText(buffer, { ocrCacheDirectory = cacheDirec
   if (fileType === 'application/pdf') {
     const parsed = await extractPdfText(buffer);
     let text = parsed.text;
+    if (originalName && process.env.NODE_ENV !== 'production') console.log(`[report] raw extracted PDF text (${originalName}):\n${text}`);
     let method = 'pdf-text';
     let ocrConfidence = null;
     const warnings = [];

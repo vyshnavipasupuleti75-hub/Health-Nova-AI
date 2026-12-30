@@ -139,6 +139,14 @@ test('6. anemia report: microcytic pattern with low ferritin', () => {
   assert.match(anemia.explanation, /Small red cells/);
 });
 
+test('normal MCV is compatible with normocytic anaemia and is not listed as a contradiction', async () => {
+  const analysis = await analyzeLines(['CITY LAB', 'Age/Sex: 42 Y / Female', 'Hemoglobin 10.5 L g/dL 12.0 - 15.5', 'MCV 90 fL 80 - 100']);
+  const anemia = analysis.possibleConditions.find((finding) => finding.id === 'anemia');
+  assert.ok(anemia);
+  assert.match(anemia.explanation, /Normal-sized red cells/);
+  assert.ok(!anemia.contradictory.some((line) => /MCV/i.test(line)));
+});
+
 test('7. thyroid report: high TSH + low FT4 → hypothyroid pattern', () => {
   const thyroid = results.thyroid.possibleConditions.find((f) => f.id === 'tsh-high');
   assert.match(thyroid.condition, /hypothyroidism/);

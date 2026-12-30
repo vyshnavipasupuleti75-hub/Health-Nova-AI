@@ -2,7 +2,7 @@
 // The backend values ("unknown", "multiple-ranges", "unit-mismatch" ...) stay exactly as they are in the data; only the words shown
 // to the reader are chosen here. A result with status "unknown" is NEVER shown as normal or abnormal: it says it could not be
 // classified and gives the reason. No medical advice or threshold is added here.
-export const STATUS_LABEL = { high: 'High', low: 'Low', abnormal: 'Positive', normal: 'Normal', unknown: 'Not classified', info: 'Info', implausible: 'Check value' };
+export const STATUS_LABEL = { high: 'High', low: 'Low', abnormal: 'Positive', positive: 'Positive', negative: 'Negative', equivocal: 'Equivocal', reported: 'Reported', elevated: 'Elevated', normal: 'Normal', unknown: 'Not classified', info: 'Info', implausible: 'Check value' };
 
 export const REVIEW_LABEL = {
   'unit-assumed': 'unit assumed', 'implausible-value': 'value looks wrong', 'flag-range-conflict': 'flag disagrees with range',
@@ -57,6 +57,7 @@ export function reportSummaryCounts(measurements = []) {
 
 export function measurementExplanation(item) {
   if (!item) return 'Result unavailable; check the original report.';
+  if (item.category === 'pathology') return item.comment || 'Finding transcribed from the pathology report; confirm its significance with a qualified clinician or pathologist.';
   if (item.status === 'unknown') return unclassifiedExplanation(item) || 'This result could not be compared with a reference range.';
   if (item.status === 'normal') return 'Within the reference range shown; this does not rule out disease.';
   if (item.status === 'high') return 'Above the reference range shown; discuss with your doctor.';

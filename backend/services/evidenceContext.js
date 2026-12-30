@@ -28,6 +28,8 @@ const line = (e) => `${e.name}: ${e.valueText}${e.unit ? ` ${e.unit}` : ''}${e.r
 
 // Findings in the same family that point in opposite directions (e.g. low AND high glucose results in one report).
 const OPPOSING = [[['low-glucose'], ['diabetes-range', 'prediabetes-range']]];
+// A normal MCV describes normocytic anaemia; it does not argue against the low haemoglobin finding.
+const COMPATIBLE_NORMAL = { anemia: new Set(['mcv']) };
 
 export function enrichFindings(findings, evaluated) {
   const enriched = enrichEach(findings, evaluated);
@@ -50,7 +52,7 @@ function enrichEach(findings, evaluated) {
     const named = Boolean(f.condition) && !/\(cause not determined\)/i.test(f.condition);
     const related = RELATED[f.id] || f.keys || [];
     const trigger = new Set(f.keys || []);
-    const contradictory = related.filter((k) => !trigger.has(k) && usable(k)?.status === 'normal').map((k) => `${line(usable(k))} is within range, which does not fit this pattern as well`);
+    const contradictory = related.filter((k) => !trigger.has(k) && !COMPATIBLE_NORMAL[f.id]?.has(k) && usable(k)?.status === 'normal').map((k) => `${line(usable(k))} is within range, which does not fit this pattern as well`);
     const missing = related.filter((k) => !byKey.has(k)).map((k) => NAMES[k] || k);
     const notes = [];
     if (missing.length) notes.push(`Not in this report: ${missing.join(', ')}.`);

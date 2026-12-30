@@ -37,7 +37,21 @@ def _request_file(data, content_type="image/png", filename="skin.png"):
 
 def _client(monkeypatch):
     monkeypatch.setenv("ML_SERVICE_API_KEY", API_KEY)
+    monkeypatch.setenv("ENABLE_SKIN_LESION_MODEL", "true")
     return TestClient(service.app)
+
+
+def test_skin_route_is_disabled_by_default_and_does_not_read_or_infer(monkeypatch):
+    client = _client(monkeypatch)
+    monkeypatch.setenv("ENABLE_SKIN_LESION_MODEL", "false")
+    monkeypatch.setattr(skin, "predict_skin_image", lambda *_args, **_kwargs: pytest.fail("inference must not run"))
+    response = client.post(
+        "/v1/predict/skin-lesion", headers=HEADERS,
+        files=_request_file(_encoded_image()),
+    )
+    assert response.status_code == 503
+    assert response.json()["status"] == "unavailable"
+    assert "disabled" in response.json()["message"]
 
 
 def _mock_success(monkeypatch):

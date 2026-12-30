@@ -145,6 +145,11 @@ def predict_breast_cancer_route(body: PredictRequest) -> dict:
 @app.post("/v1/predict/skin-lesion", dependencies=[Depends(require_key)])
 async def predict_skin_lesion_route(request: Request):
     """Stateless JPEG/PNG skin-image research inference; image bytes are never persisted."""
+    if os.environ.get("ENABLE_SKIN_LESION_MODEL", "false").lower() != "true":
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unavailable", "message": "Skin lesion research model is disabled by configuration."},
+        )
     try:
         try:
             form = await request.form(max_files=1, max_fields=1, max_part_size=64 * 1024)

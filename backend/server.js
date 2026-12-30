@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { validateE2eMongoConfig } from './e2e/safetyGuard.js';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -12,7 +13,8 @@ import chatRoutes from './routes/chatRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import researchPredictionRoutes from './routes/researchPredictionRoutes.js';
 import readinessRoutes from './routes/readinessRoutes.js';
-import { startNotificationScheduler } from './services/notificationScheduler.js';
+import { startNotificationScheduler, stopNotificationScheduler } from './services/notificationScheduler.js';
+import { startUploadCleanup, stopUploadCleanup } from './services/uploadCleanup.js';
 import errorHandler from './middleware/errorHandler.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 
@@ -70,6 +72,16 @@ app.use('/api/research-predictions', researchPredictionRoutes);
 app.use(errorHandler);
 
 const port = process.env.PORT || 5000;
-app.listen(port, () => console.log(`Health-Nova-AI API running on port ${port}`));
+const server = app.listen(port, () => console.log(`Health-Nova-AI API running on port ${port}`));
 connectDB();
 startNotificationScheduler();
+startUploadCleanup({ uploadsDirectory: path.join(backendDirectory, 'uploads') });
+
+let shuttingDown = false;
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  stopUploadCleanup();
+  stopNotificationScheduler();
+  server.close(() => mongoose.disconnect().catch(() => {}).finally(() => process.exit(0)));
+});

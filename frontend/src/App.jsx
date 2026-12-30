@@ -14,10 +14,6 @@ import Profile from './pages/Profile/Profile';
 import Settings from './pages/Settings/Settings';
 import ReportHistory from './pages/ReportHistory/ReportHistory';
 import ReportDetails from './pages/ReportDetails/ReportDetails';
-import ResearchPredictions from './pages/ResearchPredictions/ResearchPredictions';
-import HeartResearchPrediction from './pages/ResearchPredictions/HeartResearchPrediction';
-import BreastCancerResearchPrediction from './pages/ResearchPredictions/BreastCancerResearchPrediction';
-import SkinLesionResearch from './pages/ResearchPredictions/SkinLesionResearch';
 import CinematicIntro from './components/intro/CinematicIntro';
 import RouteLoader from './components/RouteLoader';
 import { useAuth } from './auth/AuthContext';
@@ -82,10 +78,6 @@ export default function App() {
       <Route path="/settings" element={<Settings />} />
       <Route path="/history" element={<ReportHistory />} />
       <Route path="/reports/:id" element={<ReportDetails />} />
-      <Route path="/research-predictions" element={<ResearchPredictions />} />
-      <Route path="/research-predictions/heart" element={<HeartResearchPrediction />} />
-      <Route path="/research-predictions/breast-cancer" element={<BreastCancerResearchPrediction />} />
-      <Route path="/research-predictions/skin-lesion" element={<SkinLesionResearch />} />
     </Route></Route><Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
   </Routes>}
   {intro.phase !== 'done' && <CinematicIntro exiting={intro.phase === 'exiting'} onEnd={intro.endIntro} />}

@@ -15,6 +15,7 @@ export const SKIN_CLASSES = Object.freeze({
 });
 export const SKIN_DISCLAIMER = 'Research-only output from a model that is not clinically validated. It does not confirm or rule out cancer and is not a diagnosis. Consult a qualified clinician for medical interpretation.';
 export const SKIN_SCORE_MEANING = 'Raw uncalibrated softmax model score; not a clinical probability.';
+export const SKIN_CLASS_SCORES_MEANING = 'Raw uncalibrated softmax scores for the seven research classes; not clinical probabilities.';
 
 const allowedMimeTypes = new Set(['image/jpeg', 'image/png']);
 const config = (env) => ({
@@ -55,7 +56,12 @@ function validateModelResponse(body) {
       || body.prediction.label !== SKIN_CLASSES[body.prediction.class]
       || typeof body.researchScore !== 'number' || !Number.isFinite(body.researchScore)
       || body.researchScore < 0 || body.researchScore > 1
-      || body.scoreMeaning !== SKIN_SCORE_MEANING || body.disclaimer !== SKIN_DISCLAIMER) return null;
+      || body.scoreMeaning !== SKIN_SCORE_MEANING || body.classScoresMeaning !== SKIN_CLASS_SCORES_MEANING
+      || !body.classScores || Object.keys(body.classScores).length !== Object.keys(SKIN_CLASSES).length
+      || Object.keys(SKIN_CLASSES).some((name) => typeof body.classScores[name] !== 'number'
+        || !Number.isFinite(body.classScores[name]) || body.classScores[name] < 0 || body.classScores[name] > 1)
+      || Math.abs(Object.values(body.classScores).reduce((sum, value) => sum + value, 0) - 1) > 1e-5
+      || body.classScores[body.prediction.class] !== body.researchScore || body.disclaimer !== SKIN_DISCLAIMER) return null;
   return {
     status: 'ok',
     modelName: SKIN_MODEL_NAME,
@@ -63,7 +69,9 @@ function validateModelResponse(body) {
     checkpointSha256: SKIN_CHECKPOINT_SHA256,
     prediction: { class: body.prediction.class, label: SKIN_CLASSES[body.prediction.class] },
     researchScore: body.researchScore,
+    classScores: Object.fromEntries(Object.keys(SKIN_CLASSES).map((name) => [name, body.classScores[name]])),
     scoreMeaning: SKIN_SCORE_MEANING,
+    classScoresMeaning: SKIN_CLASS_SCORES_MEANING,
     clinicalValidation: false,
     disclaimer: SKIN_DISCLAIMER,
   };

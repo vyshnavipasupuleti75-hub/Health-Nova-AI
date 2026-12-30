@@ -4,6 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makePdf } from './helpers/makePdf.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { analyzeReport } from '../services/reportAnalysis.js';
 import {
   generateReportExplanation, parseExplanation, validateAIExplanation, buildReportPrompt, systemInstruction, transcribeReportWithGemini,
@@ -163,6 +166,20 @@ test('synthetic report: values, units, ranges and statuses are extracted correct
   assert.deepEqual([row.ast[0], row.ast[2]], [32, 'normal']); assert.deepEqual([row.bilirubin_total[0], row.bilirubin_total[2]], [0.8, 'normal']);
   assert.deepEqual([row.creatinine[0], row.creatinine[2]], [0.9, 'normal']); assert.equal(row.wbc[2], 'normal'); assert.equal(row.platelets[2], 'normal');
   assert.equal(analysis.measurements.length, 8);
+});
+test('synthetic CBC PDF: all 13 printed values, units and ranges are extracted exactly', async () => {
+  const pdfPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads/4fd85ff2-1796-4118-b47f-237760822f9e.upload');
+  const buffer = await fs.readFile(pdfPath);
+  const { analysis } = await analyzeReport({ buffer, mimeType: 'application/pdf', originalName: 'synthetic-cbc.pdf', mlOptions: { env: {} } });
+  const got = Object.fromEntries(analysis.measurements.map((m) => [m.key, [m.valueText, m.unit, m.referenceRange]]));
+  assert.equal(analysis.measurements.length, 13);
+  assert.deepEqual(got, {
+    hemoglobin: ['14.2', 'g/dL', '13.0-17.0'], rbc: ['4.8', '×10n/μL', '4.5-5.9'], hematocrit: ['43', '%', '40-50'],
+    mcv: ['89', 'fL', '80-100'], mch: ['29.6', 'pg', '27-33'], mchc: ['33.2', 'g/dL', '32-36'],
+    wbc: ['7.4', '×103/μL', '4.0-11.0'], platelets: ['250', '×103/μL', '150-450'], neutrophils: ['60', '%', '40-75'],
+    lymphocytes: ['30', '%', '20-40'], monocytes: ['6', '%', '2-10'], eosinophils: ['3', '%', '1-6'], basophils: ['1', '%', '0-2'],
+  });
+  assert.ok(analysis.limitations.some((line) => /not clinically validated.*do not rule out disease/i.test(line)));
 });
 test('every AI outcome leaves the extracted values, findings, rule-based text and primary condition identical', async () => {
   const baseline = (await analyze(null)).analysis;

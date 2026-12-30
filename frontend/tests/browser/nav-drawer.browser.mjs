@@ -28,7 +28,7 @@ const puppeteer = mod.default ?? mod;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = '') => { results.push(Boolean(ok)); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  - ${detail}` : ''}`); };
-const LINKS = ['Dashboard', 'Home', 'Upload Report', 'Analysis', 'Report History', 'Research Predictions', 'Chatbot', 'Profile', 'Settings'];
+const LINKS = ['Dashboard', 'Home', 'Upload Report', 'Analysis', 'Report History', 'Chatbot', 'Profile', 'Settings'];
 
 const email = `navcheck${Date.now()}@example.test`;
 const password = 'Verify-123456';

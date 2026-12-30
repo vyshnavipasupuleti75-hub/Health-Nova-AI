@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { validateE2eMongoConfig } from './e2e/safetyGuard.js';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import express from 'express';
@@ -16,10 +17,20 @@ import errorHandler from './middleware/errorHandler.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(backendDirectory, '.env') });
+// E2E mode is isolated from backend/.env entirely. Its Atlas URI and other settings must be
+// supplied explicitly by the launching process; never let production configuration fill gaps.
+const e2eRequested = process.env.E2E_TEST_MODE !== undefined;
+if (e2eRequested) {
+  try {
+    validateE2eMongoConfig({ mode: process.env.E2E_TEST_MODE, uri: process.env.MONGO_URI, atlasHost: process.env.E2E_ATLAS_HOST, username: process.env.E2E_MONGO_USERNAME });
+  }
+  catch (error) { console.error(`E2E startup refused: ${error.message}`); process.exit(1); }
+} else {
+  dotenv.config({ path: path.join(backendDirectory, '.env') });
+}
 
 if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
-  console.error('Missing MONGO_URI or JWT_SECRET in backend/.env');
+  console.error(e2eRequested ? 'E2E startup refused: explicit E2E environment is incomplete.' : 'Missing MONGO_URI or JWT_SECRET in backend/.env');
   process.exit(1);
 }
 
@@ -48,7 +59,7 @@ app.use('/api/auth/register', createRateLimiter({ windowMs: 60 * 60_000, max: 8,
 app.use('/api/auth/google', createRateLimiter({ windowMs: 15 * 60_000, max: 10, code: 'GOOGLE_AUTH_RATE_LIMIT' }));
 app.use('/api/chat', createRateLimiter({ windowMs: 60_000, max: 30, code: 'CHAT_RATE_LIMIT' }));
 app.use('/api/reports/upload', createRateLimiter({ windowMs: 60_000, max: 10, code: 'UPLOAD_RATE_LIMIT' }));
-app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'Health-Nova-AI API' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', name: 'Health-Nova-AI API', ...(e2eRequested ? { e2eTestMode: true, e2eDatabase: 'healthnova_e2e_disposable' } : {}) }));
 app.use('/api', readinessRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);

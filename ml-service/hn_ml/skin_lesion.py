@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import warnings
 from pathlib import Path
 
@@ -17,9 +18,10 @@ from torch.torch_version import TorchVersion
 MODEL_NAME = "HAM10000 seven-class MobileNetV2"
 MODEL_VERSION = "ham10000-mobilenetv2-e1-epoch8"
 CHECKPOINT_SHA256 = "70e973d1d24681c5103f0720b15a0d42250bfefe2da098dde7d4bde2f5aa5229"
-CHECKPOINT_PATH = Path(
-    r"D:\HealthNova-LungResearch\skin-lesion\HAM10000\experiments\run_20261229_continued\best_checkpoint.pt"
-)
+CHECKPOINT_PATH = Path(os.environ.get(
+    "SKIN_CHECKPOINT_PATH",
+    r"D:\HealthNova-LungResearch\skin-lesion\HAM10000\experiments\run_20261229_continued\best_checkpoint.pt",
+))
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_WIDTH = 4096
@@ -44,6 +46,7 @@ DISCLAIMER = (
     "and is not a diagnosis. Consult a qualified clinician for medical interpretation."
 )
 SCORE_MEANING = "Raw uncalibrated softmax model score; not a clinical probability."
+CLASS_SCORES_MEANING = "Raw uncalibrated softmax scores for the seven research classes; not clinical probabilities."
 
 _PREPROCESS = transforms.Compose(
     [
@@ -206,6 +209,9 @@ def predict_skin_image(data: bytes, declared_content_type: str | None = None) ->
             score = float(scores[index].item())
             if not 0.0 <= score <= 1.0:
                 raise RuntimeError("invalid score")
+            class_scores = {name: float(scores[position].item()) for position, name in enumerate(CLASS_NAMES)}
+            if any(not 0.0 <= value <= 1.0 for value in class_scores.values()):
+                raise RuntimeError("invalid class score")
     except Exception as error:
         if isinstance(error, SkinModelUnavailable):
             raise
@@ -217,6 +223,8 @@ def predict_skin_image(data: bytes, declared_content_type: str | None = None) ->
         "checkpointSha256": CHECKPOINT_SHA256,
         "prediction": {"class": CLASS_NAMES[index], "label": CLASS_LABELS[CLASS_NAMES[index]]},
         "researchScore": score,
+        "classScores": class_scores,
+        "classScoresMeaning": CLASS_SCORES_MEANING,
         "scoreMeaning": SCORE_MEANING,
         "clinicalValidation": False,
         "disclaimer": DISCLAIMER,

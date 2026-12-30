@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STATUS_LABEL, REVIEW_LABEL, UNCLASSIFIED, unclassifiedExplanation, statusText, reviewText, insufficientBannerText, NOTHING_READ, NONE_CLASSIFIED, labFlagText, riskLabel, noReassurance, NO_FINDING_NEUTRAL, NO_OUT_OF_RANGE_NEUTRAL, LAB_ALERT_NOTE, UNRECOGNISED_NOTE, PAEDIATRIC_NOTE, RISK_UNVALIDATED_NOTE } from '../src/utils/resultStatus.js';
+import { STATUS_LABEL, REVIEW_LABEL, UNCLASSIFIED, unclassifiedExplanation, statusText, reviewText, insufficientBannerText, NOTHING_READ, NONE_CLASSIFIED, labFlagText, riskLabel, reportSummaryCounts, measurementExplanation, noReassurance, NO_FINDING_NEUTRAL, NO_OUT_OF_RANGE_NEUTRAL, LAB_ALERT_NOTE, UNRECOGNISED_NOTE, PAEDIATRIC_NOTE, RISK_UNVALIDATED_NOTE } from '../src/utils/resultStatus.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel) => fs.readFileSync(path.join(here, '../src', rel), 'utf8');
@@ -19,7 +19,7 @@ test('unsupported document routing shows a clear availability message and clinic
 
 test('the Performance Metrics section is not part of the report page, and the rest of the report is', () => {
   assert.doesNotMatch(view, /PerformanceMetrics|Performance Metrics|MlMetrics|ML Model Performance/);
-  for (const kept of ['Medical Summary', 'PATIENT SUMMARY', 'Possible Findings', 'Values Read From Your Report', 'Out-of-Range Values', 'Medical Recommendations', 'Risk level', 'Abnormality index', 'Values within range']) assert.ok(view.includes(kept), `${kept} is still on the report page`);
+  for (const kept of ['Medical Summary', 'PATIENT SUMMARY', 'Possible Findings', 'Values Read From Your Report', 'Out-of-Range Values', 'Medical Recommendations', 'Tests analyzed', 'Within range', 'Above range', 'Below range']) assert.ok(view.includes(kept), `${kept} is still on the report page`);
   assert.ok(view.trimEnd().endsWith('</section></>}'), 'the grid ends right after the last report card: no empty container left behind');
 });
 
@@ -65,10 +65,11 @@ test('report page shows what supports, what argues against, and what is missing 
   assert.doesNotMatch(pc + view, /confirmed diagnosis|Confirmed\b/);
 });
 
-test('summary has no repetitive generic labels, and "Values within range" appears exactly once', () => {
+test('summary has no repetitive generic labels, and measured range counts use the dedicated summary cards', () => {
   const pc = read('components/PrimaryCondition.jsx');
   assert.doesNotMatch(pc + view, /cause not determined|Clinical review recommended|clinical confirmation recommended|Requires confirmation/i);
-  assert.equal((view.match(/values within range/gi) || []).length, 1, 'one Values within range card');
+  assert.match(view, /label="Within range"/); assert.match(view, /label="Above range"/); assert.match(view, /label="Below range"/);
+  assert.equal((view.match(/values within range/gi) || []).length, 0);
   assert.match(pc, /needs confirmation/, 'the uncertainty note is kept for named conditions');
 });
 
@@ -184,12 +185,22 @@ test('NAV5 Escape closes an open drawer and returns focus to the toggle; it list
   assert.match(effect, /e\.key==='Escape'/); assert.match(effect, /closeDrawer\(\)/, 'Escape uses the same close-and-restore-focus function as a link click');
   assert.match(effect, /removeEventListener\('keydown'/, 'the listener is removed when the drawer closes');
 });
-test('NAV6 the existing routes remain and Research Predictions is added as a ninth link; link clicks still close the drawer and Logout stays in the drawer', () => {
-  for (const to of ['/dashboard', '/home', '/upload', '/analysis', '/history', '/research-predictions', '/chatbot', '/profile', '/settings']) assert.ok(layout.includes(`['${to}'`), to);
+test('NAV6 the remaining routes stay in navigation and Research Predictions has no user-facing route or link', () => {
+  for (const to of ['/dashboard', '/home', '/upload', '/analysis', '/history', '/chatbot', '/profile', '/settings']) assert.ok(layout.includes(`['${to}'`), to);
+  assert.doesNotMatch(layout, /research-predictions|Research Predictions/);
+  assert.doesNotMatch(read('App.jsx'), /research-predictions|ResearchPredictions|HeartResearchPrediction|BreastCancerResearchPrediction|SkinLesionResearch/);
   assert.match(layout, /<NavLink key=\{to\} to=\{to\} onClick=\{closeDrawer\}>/, 'link clicks still close the drawer');
   assert.match(layout, /<aside[^>]*>[\s\S]*<button className="logout"[\s\S]*<\/aside>/);
   assert.match(layout, /<main className="main-content"><Outlet\/><\/main><FloatingChat\/>/);
   assert.match(layout, /<button className="menu-btn"[^]*?onClick=\{\(\)=>setOpen\(!open\)\}/, 'the toggle still toggles');
+});
+
+test('report summary counts only measured normal, high and low results, and per-result explanations stay cautious', () => {
+  assert.deepEqual(reportSummaryCounts([{ status: 'normal' }, { status: 'high' }, { status: 'low' }, { status: 'unknown' }, { status: 'implausible' }]), { analyzed: 5, normal: 1, high: 1, low: 1 });
+  assert.match(measurementExplanation({ status: 'normal' }), /does not rule out disease/);
+  assert.match(measurementExplanation({ status: 'unknown' }), /Unable to classify/);
+  assert.match(view, /label="Tests analyzed"/); assert.match(view, /label="Above range"/); assert.match(view, /label="Below range"/);
+  assert.match(view, /<th>Explanation<\/th>/); assert.match(view, /measurementExplanation\(item\)/);
 });
 
 test('NAV7 focus is never left on an element that becomes hidden: closing the drawer puts focus back on the toggle', () => {
@@ -226,6 +237,10 @@ test('CHART1 every chart carries an accessible name built from its own data, and
   for (const source of ['data.risks', 'data.metrics', 'data.vitals', 'data.trend']) assert.ok(names.includes(source), `name uses ${source}`);
   assert.match(view, /<Pie [^>]*rootTabIndex=\{-1\}/, 'the pie\'s inner group (which cannot be named through this library) is not a separate tab stop');
   assert.doesNotMatch(names, /'chart'|"chart"/, 'no bare generic name');
+});
+test('trend history empty state describes saved report history and contains no fabricated dates', () => {
+  assert.match(view, /Save another analysed report to see a trend\. Only your saved reports are included\./);
+  assert.doesNotMatch(view, /October 17|October 18/);
 });
 test('SCROLL1 the table scroller is a named region taken from its visible heading, focusable only while it really scrolls', () => {
   assert.match(scrollRegion, /role="region"/); assert.match(scrollRegion, /aria-labelledby=\{labelledBy\}/);
@@ -337,16 +352,21 @@ test('SAFE4 an under-18 report shows a banner saying it was not interpreted unde
   assert.match(PAEDIATRIC_NOTE, /adult rules/); assert.match(PAEDIATRIC_NOTE, /no conditions, urgency or risk level/);
   assert.equal(riskLabel('Unknown', true), 'Not assessed (under 18)'); assert.equal(riskLabel('Unknown'), 'Risk not assessed');
 });
-test('SAFE5 the risk level and abnormality index are labelled unvalidated everywhere they are shown, and the features are kept', () => {
+test('SAFE5 result page removes the risk badge while retaining the unvalidated calculation disclaimer', () => {
   assert.equal(riskLabel('High'), 'High (unvalidated)');
-  assert.match(view, /label="Risk level \(unvalidated\)"/); assert.match(view, /label="Abnormality index \(unvalidated\)"/);
+  assert.doesNotMatch(view, /risk-pill/);
+  assert.doesNotMatch(view, /Limitations of this analysis|data\.limitations\.length/);
+  assert.doesNotMatch(view, /label="Abnormality index/);
   assert.match(RISK_UNVALIDATED_NOTE, /not a validated clinical risk score/); assert.match(RISK_UNVALIDATED_NOTE, /not a probability/);
   assert.match(view, /className="source-note risk-note"/);
   assert.match(read('pages/Home/Home.jsx'), /label="Risk level \(unvalidated\)"/);
-  assert.match(read('pages/ReportHistory/ReportHistory.jsx'), /Risk \(unvalidated\)/);
-  assert.match(view, /data\.riskScore/, 'the abnormality index is kept, not removed');
-});
 
+});
+test('Report History hides the unvalidated risk indicator while preserving report details and actions', () => {
+  const history = read('pages/ReportHistory/ReportHistory.jsx');
+  assert.doesNotMatch(history, /unvalidated|risk-pill/i);
+  for (const item of ['Report History', 'report.originalName', 'report.savedAt', 'Values within range', 'View Report', 'Download PDF', 'Delete']) assert.ok(history.includes(item), `${item} remains available`);
+});
 test('SAFE6 the page never says "no major abnormality" or "no out-of-range values" beside a laboratory flag, an unreadable flagged result or an under-18 patient', () => {
   assert.equal(noReassurance({ labAlerts: [{}] }), true);
   assert.equal(noReassurance({ unrecognisedResults: [{ flags: ['H'] }] }), true);
@@ -363,15 +383,11 @@ test('SAFE7 the lab-alert and under-18 wording never claims urgency that no appr
   assert.doesNotMatch(view.slice(view.indexOf('lab-alert-banner'), view.indexOf('unrecognised-banner')), /urgent/i, 'the lab-alert banner markup does not use the urgent style');
 });
 
-test('PHASE1 external Gemini use requires an unchecked-by-default, per-file consent and sends only the explicit form choice', () => {
+test('PHASE1 external processing consent UI is removed while upload keeps the explicit false API field', () => {
   assert.match(upload, /useState\(false\).*externalDataConsent/s);
   assert.match(upload, /data\.append\('externalDataConsent', String\(externalDataConsent\)\)/);
-  assert.match(upload, /image or PDF bytes, and extracted patient details and measurements, to Google Gemini/);
-  assert.match(upload, /If unchecked, processing stays local to Health-Nova-AI and rule-based results are used/);
-  assert.match(upload, /setExternalDataConsent\(false\);\s*setFile\(next\)/);
-  assert.match(upload, /setFile\(null\); setExternalDataConsent\(false\)/);
+  assert.doesNotMatch(upload, /Optional external processing|external-ai-consent|I consent to send this report/);
 });
-
 test('PHASE1 partial OCR is visible and report persistence failure has a distinct user message', () => {
   assert.match(view, /data\.extraction\?\.partial/);
   assert.match(view, /Extraction is incomplete\./);

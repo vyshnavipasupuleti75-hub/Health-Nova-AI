@@ -45,6 +45,26 @@ export function unclassifiedExplanation(item) {
 export const statusText = (status) => STATUS_LABEL[status] || status;
 export const reviewText = (code) => REVIEW_LABEL[code] || code;
 
+export function reportSummaryCounts(measurements = []) {
+  return measurements.reduce((counts, item) => {
+    counts.analyzed += 1;
+    if (item.status === 'normal') counts.normal += 1;
+    else if (item.status === 'high') counts.high += 1;
+    else if (item.status === 'low') counts.low += 1;
+    return counts;
+  }, { analyzed: 0, normal: 0, high: 0, low: 0 });
+}
+
+export function measurementExplanation(item) {
+  if (!item) return 'Result unavailable; check the original report.';
+  if (item.status === 'unknown') return unclassifiedExplanation(item) || 'This result could not be compared with a reference range.';
+  if (item.status === 'normal') return 'Within the reference range shown; this does not rule out disease.';
+  if (item.status === 'high') return 'Above the reference range shown; discuss with your doctor.';
+  if (item.status === 'low') return 'Below the reference range shown; discuss with your doctor.';
+  if (item.status === 'abnormal') return 'The report marks this result abnormal; discuss it with your doctor.';
+  return 'This result was not classified; check it against the original report.';
+}
+
 export const NOTHING_READ = 'No measurable values could be read from this file, so no condition has been suggested. Try the original laboratory PDF or a clear, well-lit photo of the full report.';
 export const NONE_CLASSIFIED = 'Values were read from this file, but none could be classified, so no condition has been suggested. See the note beside each value and check them against your original report.';
 

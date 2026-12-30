@@ -46,6 +46,6 @@ test('the file name is still shown, but only as a labelled secondary line', () =
 
 test('the Performance Metrics section is gone from the report page and the core report sections remain', () => {
   assert.doesNotMatch(view, /PerformanceMetrics|Performance Metrics/);
-  for (const kept of ['Medical Summary', 'PATIENT SUMMARY', 'Risk level', 'Abnormality index', 'Values within range', 'Possible Findings', 'Values Read From Your Report', 'Out-of-Range Values']) assert.ok(view.includes(kept), kept);
+  for (const kept of ['Medical Summary', 'PATIENT SUMMARY', 'Tests analyzed', 'Within range', 'Above range', 'Below range', 'Possible Findings', 'Values Read From Your Report', 'Out-of-Range Values']) assert.ok(view.includes(kept), kept);
   assert.match(view, /data\.measurements\.map/); assert.match(view, /data\.abnormalValues\.map/);
 });

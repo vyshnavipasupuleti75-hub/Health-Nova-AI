@@ -84,13 +84,7 @@ export default function Upload() {
         <button type="button" disabled={processing} onClick={() => { setFile(null); setExternalDataConsent(false); }} aria-label="Remove selected file"><FiX aria-hidden="true" /></button>
       </div>}
 
-      <fieldset className="external-ai-consent" disabled={processing}>
-        <legend>Optional external processing</legend>
-        <label>
-          <input type="checkbox" checked={externalDataConsent} onChange={(event) => setExternalDataConsent(event.target.checked)} />
-          <span>I consent to send this report’s image or PDF bytes, and extracted patient details and measurements, to Google Gemini for transcription or an educational explanation when needed. If unchecked, processing stays local to Health-Nova-AI and rule-based results are used.</span>
-        </label>
-      </fieldset>
+
 
       {status && <div className={`processing-status${processing ? ' loading' : ''}`} role={processing ? 'status' : 'alert'} aria-live="polite">
         {processing && <span aria-hidden="true" />}<p>{status}</p>

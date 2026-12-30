@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 import pytest
 import torch
 from PIL import Image
@@ -49,7 +51,9 @@ def _mock_success(monkeypatch):
             "checkpointSha256": skin.CHECKPOINT_SHA256,
             "prediction": {"class": "NV", "label": skin.CLASS_LABELS["NV"]},
             "researchScore": 0.73,
+            "classScores": {"AKIEC": 0.02, "BCC": 0.03, "BKL": 0.04, "DF": 0.02, "MEL": 0.05, "NV": 0.73, "VASC": 0.11},
             "scoreMeaning": skin.SCORE_MEANING,
+            "classScoresMeaning": skin.CLASS_SCORES_MEANING,
             "clinicalValidation": False,
             "disclaimer": skin.DISCLAIMER,
         },
@@ -195,6 +199,22 @@ def test_missing_authentication_is_rejected(monkeypatch):
     assert response.status_code == 401
 
 
+def test_invalid_or_unconfigured_api_key_is_rejected(monkeypatch):
+    client = _client(monkeypatch)
+    invalid = client.post(
+        "/v1/predict/skin-lesion", headers={"X-API-Key": "wrong-test-key"},
+        files=_request_file(_encoded_image()),
+    )
+    assert invalid.status_code == 401
+
+    monkeypatch.delenv("ML_SERVICE_API_KEY")
+    unconfigured = client.post(
+        "/v1/predict/skin-lesion", headers=HEADERS,
+        files=_request_file(_encoded_image()),
+    )
+    assert unconfigured.status_code == 503
+
+
 def test_missing_or_extra_multipart_fields_are_rejected(monkeypatch):
     client = _client(monkeypatch)
     response = client.post("/v1/predict/skin-lesion", headers=HEADERS, files={})
@@ -204,6 +224,22 @@ def test_missing_or_extra_multipart_fields_are_rejected(monkeypatch):
         files=_request_file(_encoded_image(), "image/png"), data={"extra": "not allowed"},
     )
     assert extra.status_code == 400
+
+
+def test_empty_upload_and_malformed_multipart_are_rejected(monkeypatch):
+    client = _client(monkeypatch)
+    empty = client.post(
+        "/v1/predict/skin-lesion", headers=HEADERS,
+        files=_request_file(b"", "image/png"),
+    )
+    assert empty.status_code == 422
+
+    malformed = client.post(
+        "/v1/predict/skin-lesion",
+        headers={**HEADERS, "Content-Type": "multipart/form-data; boundary=bad"},
+        content=b"not a multipart body",
+    )
+    assert malformed.status_code == 400
 
 
 def test_oversized_upload_is_rejected_at_endpoint_before_decode(monkeypatch):
@@ -243,7 +279,27 @@ def test_valid_jpeg_and_png_return_seven_class_research_response(monkeypatch):
         assert body["clinicalValidation"] is False
         assert 0 <= body["researchScore"] <= 1
         assert "uncalibrated" in body["scoreMeaning"]
+        assert tuple(body["classScores"]) == skin.CLASS_NAMES
+        assert sum(body["classScores"].values()) == pytest.approx(1.0)
+        assert body["classScores"][body["prediction"]["class"]] == body["researchScore"]
+        assert "not clinical probabilities" in body["classScoresMeaning"]
         assert "does not confirm or rule out cancer" in body["disclaimer"]
+
+
+@pytest.mark.parametrize("index,class_name", list(enumerate(skin.CLASS_NAMES)))
+def test_mocked_model_maps_all_seven_output_positions(monkeypatch, index, class_name):
+    class MockModel:
+        def __call__(self, _tensor):
+            logits = torch.full((1, len(skin.CLASS_NAMES)), -5.0)
+            logits[0, index] = 5.0
+            return logits
+
+    monkeypatch.setattr(skin, "load_skin_model", lambda: MockModel())
+    result = skin.predict_skin_image(_encoded_image(), "image/png")
+    assert result["prediction"] == {"class": class_name, "label": skin.CLASS_LABELS[class_name]}
+    assert tuple(result["classScores"]) == skin.CLASS_NAMES
+    assert result["clinicalValidation"] is False
+    assert "does not confirm or rule out cancer" in result["disclaimer"]
 
 
 def test_missing_model_fails_closed_without_internal_details(monkeypatch):
@@ -259,14 +315,83 @@ def test_missing_model_fails_closed_without_internal_details(monkeypatch):
     assert "private checkpoint path" not in response.text
 
 
-def test_invalid_model_output_fails_safely(monkeypatch):
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_mocked_model_output_fails_safely(monkeypatch, value):
     class BadModel:
         def __call__(self, _tensor):
-            return torch.full((1, 7), float("nan"))
+            return torch.full((1, 7), value)
 
     monkeypatch.setattr(skin, "load_skin_model", lambda: BadModel())
     with pytest.raises(RuntimeError, match="inference failed"):
         skin.predict_skin_image(_encoded_image(), "image/png")
+
+
+def test_mocked_model_output_shape_is_checked(monkeypatch):
+    class BadShapeModel:
+        def __call__(self, _tensor):
+            return torch.zeros((1, 6))
+
+    monkeypatch.setattr(skin, "load_skin_model", lambda: BadShapeModel())
+    with pytest.raises(RuntimeError, match="inference failed"):
+        skin.predict_skin_image(_encoded_image(), "image/png")
+
+
+def test_filename_extension_is_not_trusted_for_image_validation(monkeypatch):
+    _mock_success(monkeypatch)
+    response = _client(monkeypatch).post(
+        "/v1/predict/skin-lesion", headers=HEADERS,
+        files=_request_file(_encoded_image(), "image/png", "misleading.txt"),
+    )
+    assert response.status_code == 200
+    assert response.json()["prediction"]["class"] == "NV"
+
+
+def test_concurrent_requests_are_serialized_without_real_model(monkeypatch):
+    started = Event()
+    release = Event()
+    calls = []
+
+    def blocked_mock(_data, _content_type=None):
+        calls.append("started")
+        started.set()
+        assert release.wait(timeout=5)
+        return {
+            "status": "ok",
+            "modelName": skin.MODEL_NAME,
+            "modelVersion": skin.MODEL_VERSION,
+            "checkpointSha256": skin.CHECKPOINT_SHA256,
+            "prediction": {"class": "NV", "label": skin.CLASS_LABELS["NV"]},
+            "researchScore": 0.73,
+            "classScores": {"AKIEC": 0.02, "BCC": 0.03, "BKL": 0.04, "DF": 0.02, "MEL": 0.05, "NV": 0.73, "VASC": 0.11},
+            "scoreMeaning": skin.SCORE_MEANING,
+            "classScoresMeaning": skin.CLASS_SCORES_MEANING,
+            "clinicalValidation": False,
+            "disclaimer": skin.DISCLAIMER,
+        }
+
+    monkeypatch.setattr(skin, "predict_skin_image", blocked_mock)
+    first_client = _client(monkeypatch)
+    second_client = _client(monkeypatch)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first_future = pool.submit(
+            first_client.post,
+            "/v1/predict/skin-lesion",
+            headers=HEADERS,
+            files=_request_file(_encoded_image()),
+        )
+        try:
+            assert started.wait(timeout=3)
+            second = second_client.post(
+                "/v1/predict/skin-lesion", headers=HEADERS,
+                files=_request_file(_encoded_image()),
+            )
+            assert second.status_code == 503
+        finally:
+            release.set()
+        first = first_future.result(timeout=5)
+
+    assert first.status_code == 200
+    assert calls == ["started"]
 
 
 def test_inference_failure_endpoint_returns_generic_error(monkeypatch):
@@ -302,6 +427,9 @@ def test_frozen_checkpoint_loads_strictly_and_runs_synthetic_cpu_inference(monke
     result = skin.predict_skin_image(_encoded_image(), "image/png")
     assert result["clinicalValidation"] is False
     assert result["checkpointSha256"] == skin.CHECKPOINT_SHA256
+    assert set(result["classScores"]) == set(skin.CLASS_NAMES)
+    assert sum(result["classScores"].values()) == pytest.approx(1.0)
+    assert result["classScores"][result["prediction"]["class"]] == result["researchScore"]
     response = _client(monkeypatch).post(
         "/v1/predict/skin-lesion", headers=HEADERS,
         files=_request_file(_encoded_image(), "image/png"),
@@ -309,3 +437,4 @@ def test_frozen_checkpoint_loads_strictly_and_runs_synthetic_cpu_inference(monke
     assert response.status_code == 200, response.text
     assert response.json()["clinicalValidation"] is False
     assert response.json()["prediction"]["class"] in skin.CLASS_NAMES
+    assert set(response.json()["classScores"]) == set(skin.CLASS_NAMES)

@@ -58,3 +58,15 @@ Use both request byte limits and decoded pixel/dimension limits, rate limiting, 
 - The checkpoint’s preprocessing consistency beyond documented 224×224 RGB/ImageNet normalization was not revalidated against a production adapter.
 - Existing app logs and retention policies outside the inspected upload/report route were not comprehensively audited for a new endpoint.
 - The research model has validation performance only and is not clinically validated.
+
+## Implementation and verification update — 2026-12-30
+
+The skin research route was already integrated across React, Express, and FastAPI before this update. The referenced checkpoint is external to this repository at `D:\HealthNova-LungResearch\skin-lesion\HAM10000\experiments\run_20261229_continued\best_checkpoint.pt`. It exists, is 9,177,163 bytes, and its recomputed SHA-256 matches the pinned digest. The current `D:\hn-ml\venv` has Python 3.12.10, torch 2.14.1+cpu, torchvision 0.29.1+cpu, FastAPI 0.143.3 and Pillow 13.0.0.
+
+Safe weights-only deserialization (with the narrowly allowlisted `TorchVersion`) and strict MobileNetV2 state loading succeeded with seven output logits. A synthetic CPU API inference succeeded. No patient image was used. Training preprocessing was checked against the external run's `train_resume.py`: RGB conversion, direct resize to 224×224, tensor conversion, and ImageNet mean/std normalization match the adapter. The adapter additionally handles EXIF orientation and transparent images for uploads.
+
+The API response now includes `classScores` for all seven fixed classes and explicitly describes them as raw uncalibrated softmax scores, not clinical probabilities. Both Express and the browser validate the score set, its finite [0,1] values, sum, and alignment with the predicted class. The result page renders all seven scores. `SKIN_CHECKPOINT_PATH` allows an environment to mount the exact artifact without changing it; the SHA pin remains mandatory. The Python requirements now include the already available CPU torch/torchvision and Pillow versions; this update did not install packages.
+
+Checkpoint validation metrics independently match the reported figures: accuracy 0.7623169 and macro-F1 0.5493553 on 1,502 validation rows. MEL recall is 0.4491 (75/167); BCC recall is 0.5325 (41/77). The experiment summary explicitly says the test manifest was not accessed and patient-disjoint performance is not established. These are validation-only results, not clinical metrics.
+
+Focused verification after the response/UI changes: FastAPI skin tests 27 passed; frontend skin tests 6 passed; Express skin-route tests 7 passed. The Python run emitted a Starlette/httpx deprecation warning. Broader project suites and production deployment were not verified in this addendum.

@@ -28,7 +28,9 @@ const responseBody = {
   checkpointSha256: SKIN_CHECKPOINT_SHA256,
   prediction: { class: 'NV', label: SKIN_CLASSES.NV },
   researchScore: 0.73,
+  classScores: { AKIEC: 0.02, BCC: 0.03, BKL: 0.04, DF: 0.02, MEL: 0.05, NV: 0.73, VASC: 0.11 },
   scoreMeaning: SKIN_SCORE_MEANING,
+  classScoresMeaning: 'Raw uncalibrated softmax scores for the seven research classes; not clinical probabilities.',
   clinicalValidation: false,
   disclaimer: SKIN_DISCLAIMER,
 };
@@ -100,13 +102,42 @@ test('proxy returns unavailable for missing configuration, service errors, and t
 });
 
 test('proxy rejects malformed, non-finite, or mismatched ML success responses', async () => {
-  for (const body of [null, { ...responseBody, researchScore: NaN }, { ...responseBody, clinicalValidation: true }, { ...responseBody, checkpointSha256: 'wrong' }]) {
+  for (const body of [null, { ...responseBody, researchScore: NaN }, { ...responseBody, clinicalValidation: true }, { ...responseBody, checkpointSha256: 'wrong' }, { ...responseBody, classScores: { ...responseBody.classScores, OTHER: 0 } }]) {
     const result = await predictSkinLesion({ file: upload(), env: ENV, fetchImpl: async () => mockResponse(200, body) });
     assert.equal(result.status, 'unavailable');
     assert.ok(result.requestId);
   }
   const invalidJson = await predictSkinLesion({ file: upload(), env: ENV, fetchImpl: async () => ({ status: 200, json: async () => { throw new Error('bad json'); } }) });
   assert.equal(invalidJson.status, 'unavailable');
+});
+
+test('proxy accepts valid class scores in any JSON property order and emits checkpoint order', async () => {
+  const reorderedScores = Object.fromEntries(Object.entries(responseBody.classScores).reverse());
+  const result = await predictSkinLesion({
+    file: upload(), env: ENV,
+    fetchImpl: async () => mockResponse(200, { ...responseBody, classScores: reorderedScores }),
+  });
+  assert.equal(result.status, 'ok');
+  assert.deepEqual(Object.keys(result.classScores), Object.keys(SKIN_CLASSES));
+});
+
+test('proxy rejects a valid MIME declaration when upstream detects invalid image bytes', async () => {
+  const result = await predictSkinLesion({
+    file: upload(Buffer.from('not an image'), 'image/png'), env: ENV,
+    fetchImpl: async () => mockResponse(415, { detail: 'private decoder failure' }),
+  });
+  assert.equal(result.status, 'invalid-input');
+  assert.equal(result.statusCode, 415);
+  assert.doesNotMatch(result.message, /private decoder failure/);
+});
+
+test('proxy masks unexpected internal server errors', async () => {
+  const result = await predictSkinLesion({
+    file: upload(), env: ENV,
+    fetchImpl: async () => mockResponse(500, { detail: 'C:\\private\\checkpoint.pt and internal host' }),
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.doesNotMatch(result.message, /checkpoint|internal host|private/);
 });
 
 test('controller returns safe status codes for validation and unavailable outcomes', async () => {
@@ -158,9 +189,25 @@ test('Express skin route requires JWT, forwards valid requests, and rejects inva
   unauthenticatedForm.append('image', new Blob([png], { type: 'image/png' }), 'ignored.png');
   assert.equal((await call(unauthenticatedForm, false)).status, 401);
 
+  const invalidJwt = jwt.sign({ id: userId }, 'different-test-secret');
+  const invalidAuth = await nativeFetch(base, {
+    method: 'POST', headers: { Authorization: `Bearer ${invalidJwt}` },
+  });
+  assert.equal(invalidAuth.status, 401);
+  assert.equal((await invalidAuth.json()).code, 'AUTH_INVALID');
+
+  const expiredJwt = jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: -1 });
+  const expiredAuth = await nativeFetch(base, {
+    method: 'POST', headers: { Authorization: `Bearer ${expiredJwt}` },
+  });
+  assert.equal(expiredAuth.status, 401);
+  assert.equal((await expiredAuth.json()).code, 'AUTH_EXPIRED');
+
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'http://private-ml.test/v1/predict/skin-lesion');
     assert.equal(init.headers['X-API-Key'], 'internal-test-key');
+    const image = init.body.get('image');
+    if (image.size === 0) return new Response(JSON.stringify({ detail: 'empty image rejected' }), { status: 422 });
     return new Response(JSON.stringify(responseBody), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   const validForm = new FormData();
@@ -172,10 +219,14 @@ test('Express skin route requires JWT, forwards valid requests, and rejects inva
   assert.equal(validBody.prediction.class, 'NV');
   assert.equal(validBody.requestId, undefined);
 
+  const missingImage = await call(null);
+  assert.equal(missingImage.status, 400);
+
   const invalidForm = new FormData();
   invalidForm.append('image', new Blob([png], { type: 'application/pdf' }), 'document.pdf');
   assert.equal((await call(invalidForm)).status, 415);
   const largeForm = new FormData();
   largeForm.append('image', new Blob([Buffer.alloc(SKIN_UPLOAD_MAX_BYTES + 1)], { type: 'image/png' }), 'large.png');
   assert.equal((await call(largeForm)).status, 413);
+
 });

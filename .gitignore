@@ -21,6 +21,8 @@ __pycache__/
 
 # Local data, generated screenshots and runtime user files
 artifacts/
+experiments/
+docs/SKIN_CANCER_TRAIN_VALIDATION_CANDIDATE_LEDGER.csv
 ml-service/data/raw/*
 !ml-service/data/raw/SOURCE.md
 !ml-service/data/raw/RETRIEVAL_VERIFICATION.md

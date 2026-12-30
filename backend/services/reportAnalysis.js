@@ -254,6 +254,7 @@ export async function analyzeReport({ buffer, mimeType, originalName, requestId 
   const suggestions = suggestionsFor(categories, findings, insufficient);
   const nextSteps = unique(findings.flatMap((f) => f.nextSteps));
   const limitations = unique([
+    'This analysis is a software estimate and is not clinically validated. Results within the listed reference ranges do not rule out disease or replace clinical assessment.',
     'Only the tests printed in this report were assessed; conditions that these tests do not measure cannot be ruled in or out.',
     'Reference ranges depend on the laboratory, age, sex, pregnancy, and testing method. The report’s own ranges were used wherever they were printed.',
     judged.length > 0 && judged.length < 4 ? 'Very few values were available, so the interpretation is limited.' : null,
@@ -309,9 +310,9 @@ export async function analyzeReport({ buffer, mimeType, originalName, requestId 
     ]),
     abnormalValues: abnormal.map((e) => ({ name: e.name, value: `${e.valueText}${e.unit ? ` ${e.unit}` : ''}`, status: e.status === 'abnormal' ? 'Positive' : e.status === 'high' ? 'High' : 'Low', severity: e.severity === 'critical' ? 'critical' : e.severity === 'marked' ? 'high' : e.severity === 'moderate' ? 'medium' : 'low', referenceRange: e.rangeUsed?.text || null })),
     risks: insufficient ? [] : [
-      { name: 'Outside range (marked/critical)', value: abnormal.filter((e) => ['critical', 'marked'].includes(e.severity)).length, color: '#e84b4b' },
-      { name: 'Outside range (mild/moderate)', value: abnormal.filter((e) => !['critical', 'marked'].includes(e.severity)).length, color: '#f2a93b' },
-      { name: 'Within range', value: judged.length - abnormal.length, color: '#18a984' },
+      { name: 'Normal', value: judged.filter((e) => e.status === 'normal').length, color: '#18a984' },
+      { name: 'High', value: judged.filter((e) => e.status === 'high').length, color: '#e84b4b' },
+      { name: 'Low', value: judged.filter((e) => e.status === 'low').length, color: '#f2a93b' },
     ].filter((r) => r.value > 0),
     recommendations: insufficient
       ? ['Upload the original laboratory PDF or a clear, well-lit photo of the full report.', 'Discuss the report directly with a qualified doctor.']

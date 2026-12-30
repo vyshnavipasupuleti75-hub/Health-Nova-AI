@@ -98,6 +98,12 @@ test('1. normal report: no disease invented, caveat present', () => {
   assert.equal(a.riskLevel, 'Low');
 });
 
+test('result distribution contains only actual normal, high and low measurement counts', async () => {
+  const a = await analyzeLines(['Lab report', 'Hemoglobin 14.0 g/dL 13.0 - 17.0', 'ALT 48 U/L < 41', 'WBC 3.0 x10^3/uL 4.0 - 11.0', 'Glucose 90 mg/dL 70 - 100']);
+  assert.deepEqual(Object.fromEntries(a.risks.map((item) => [item.name, item.value])), { Normal: 2, High: 1, Low: 1 });
+  assert.equal(a.risks.reduce((sum, item) => sum + item.value, 0), a.measurements.filter((item) => ['normal', 'high', 'low'].includes(item.status)).length);
+});
+
 test('2. diabetes report: diabetes-range finding with strong evidence, not "confirmed"', () => {
   const a = results.diabetes;
   assert.ok(ids(a).includes('diabetes-range'));

@@ -14,7 +14,7 @@
     "eval:dev": "node evaluation/real-world/cli.js evaluate --split dev",
     "eval:final": "node evaluation/real-world/cli.js evaluate --split final",
     "eval:publish": "node evaluation/real-world/cli.js publish",
-    "test": "node --test tests/reportPipeline.test.js tests/reportInputValidation.test.js tests/documentRouter.test.js tests/dashboardSummary.test.js tests/notifications.test.js tests/mlClient.test.js tests/researchPrediction.test.js tests/readiness.test.js tests/geminiExplanation.test.js tests/profileValidation.test.js tests/primaryCondition.test.js tests/extractionBenchmark.test.js tests/realWorldWorkflow.test.js tests/reviewAndPublish.test.js tests/aiExplanationRobustness.test.js tests/patientName.test.js tests/chatService.test.js tests/securityMiddleware.test.js"
+    "test": "node --test tests/reportPipeline.test.js tests/reportInputValidation.test.js tests/e2eSafetyGuard.test.js tests/documentRouter.test.js tests/dashboardSummary.test.js tests/notifications.test.js tests/mlClient.test.js tests/researchPrediction.test.js tests/readiness.test.js tests/geminiExplanation.test.js tests/profileValidation.test.js tests/primaryCondition.test.js tests/extractionBenchmark.test.js tests/realWorldWorkflow.test.js tests/reviewAndPublish.test.js tests/aiExplanationRobustness.test.js tests/patientName.test.js tests/chatService.test.js tests/securityMiddleware.test.js"
   },
   "dependencies": {
     "bcrypt": "latest",

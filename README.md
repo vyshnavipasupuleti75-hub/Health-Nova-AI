@@ -142,6 +142,10 @@ Imaging model flags are off by default. Set the matching frontend, backend, and 
 
 For a Colab-ready image-folder trainer that writes an artifact triplet under `out/<modality>/`, see [`ml-service/scripts/README.md`](ml-service/scripts/README.md). Review the dataset provenance and evaluation before installing any generated artifacts; training output alone does not enable a model.
 
+- Download `health_nova_models.zip` from Colab into the repository root.
+- Preview validation and checksums: `python ml-service/scripts/install_colab_models.py --zip health_nova_models.zip --dry-run`
+- Install validated, complete triplets: `python ml-service/scripts/install_colab_models.py --zip health_nova_models.zip`
+
 | Modality | Frontend | Backend | ML service |
 | --- | --- | --- | --- |
 | Skin lesion / skin cancer | `VITE_ENABLE_SKIN_LESION` | `ENABLE_SKIN_LESION_PREDICTION` | `ENABLE_SKIN_LESION_MODEL` |

@@ -1,3 +1,5 @@
+
+
 # AI explanation: how it works and how it fails safely
 
 The report's plain-language explanation comes from Gemini (REST `generateContent`, no SDK) and is **always** checked before it is shown.

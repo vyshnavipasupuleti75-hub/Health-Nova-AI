@@ -1,0 +1,94 @@
+{
+  "modelName": "BUSI breast ultrasound EfficientNet-B0",
+  "modelVersion": "busi-efficientnet-b0-seed-20270101",
+  "dataset": "BUSI; class directories benign/, malignant/, normal/; *_mask*.png excluded",
+  "datasetSource": "https://huggingface.co/datasets/theshoaibme/panorgan-busi-breast-ultrasound",
+  "datasetLicense": "CC BY 4.0 (as stated by mirror dataset card)",
+  "split": "Stratified image-level 80/20 train/validation split",
+  "seed": 20270101,
+  "classOrder": [
+    "benign",
+    "malignant",
+    "normal"
+  ],
+  "architecture": "torchvision EfficientNet-B0",
+  "input": {
+    "size": [
+      224,
+      224
+    ],
+    "color": "RGB",
+    "normalizationMean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "normalizationStd": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "initialization": "ImageNet-1K V1",
+  "training": {
+    "epochsCompleted": 20,
+    "bestEpoch": 9,
+    "batchSize": 8,
+    "learningRate": 0.0001,
+    "optimizer": "AdamW",
+    "loss": "class-weighted CrossEntropyLoss",
+    "trainImages": 624,
+    "validationImages": 156,
+    "trainClassCounts": {
+      "benign": 350,
+      "malignant": 168,
+      "normal": 106
+    }
+  },
+  "validation": {
+    "loss": 0.34269285393066895,
+    "accuracy": 0.8782051282051282,
+    "macroPrecision": 0.8558803474016652,
+    "macroRecall": 0.8896490907985161,
+    "macroF1": 0.8703010017566348,
+    "perClass": {
+      "benign": {
+        "support": 87,
+        "precision": 0.9259259259259259,
+        "recall": 0.8620689655172413,
+        "f1": 0.8928571428571429
+      },
+      "malignant": {
+        "support": 42,
+        "precision": 0.8604651162790697,
+        "recall": 0.8809523809523809,
+        "f1": 0.8705882352941177
+      },
+      "normal": {
+        "support": 27,
+        "precision": 0.78125,
+        "recall": 0.9259259259259259,
+        "f1": 0.847457627118644
+      }
+    },
+    "confusionMatrixRowsActualColumnsPredicted": [
+      [
+        75,
+        5,
+        7
+      ],
+      [
+        5,
+        37,
+        0
+      ],
+      [
+        1,
+        1,
+        25
+      ]
+    ]
+  },
+  "trainedAtUtc": "2027-01-01T10:12:35+00:00",
+  "intendedUse": "Research and educational use only \u2014 not a medical diagnosis."
+}

@@ -1,0 +1,35 @@
+{
+  "modelName": "HAM10000 seven-class MobileNetV2",
+  "modelVersion": "ham10000-mobilenetv2-e1-epoch8",
+  "selection": "Best validation macro-F1; epoch 8 of 10 completed epochs",
+  "split": "Original training experiment validation split (1502 images); test manifest not accessed",
+  "accuracy": 0.7623169107856191,
+  "macroPrecision": 0.5355832992414028,
+  "macroRecall": 0.5731117276485135,
+  "macroF1": 0.5493552606709132,
+  "perClass": {
+    "AKIEC": {"support": 49, "precision": 0.3888888888888889, "recall": 0.5714285714285714, "f1": 0.4628099173553719},
+    "BCC": {"support": 77, "precision": 0.43617021276595747, "recall": 0.5324675324675324, "f1": 0.47953216374269003},
+    "BKL": {"support": 165, "precision": 0.4835680751173709, "recall": 0.6242424242424243, "f1": 0.544973544973545},
+    "DF": {"support": 17, "precision": 0.3333333333333333, "recall": 0.29411764705882354, "f1": 0.3125},
+    "MEL": {"support": 167, "precision": 0.5033557046979866, "recall": 0.4491017964071856, "f1": 0.4746835443037975},
+    "NV": {"support": 1006, "precision": 0.9371002132196162, "recall": 0.8737574552683897, "f1": 0.9043209876543211},
+    "VASC": {"support": 21, "precision": 0.6666666666666666, "recall": 0.6666666666666666, "f1": 0.6666666666666666}
+  },
+  "confusionMatrixRowsActualColumnsPredicted": [[28, 7, 9, 0, 1, 4, 0], [16, 41, 14, 0, 2, 4, 0], [11, 13, 103, 3, 16, 18, 1], [0, 2, 3, 5, 0, 7, 0], [8, 14, 47, 0, 75, 22, 1], [9, 16, 35, 7, 55, 879, 5], [0, 1, 2, 0, 0, 4, 14]],
+  "training": {
+    "epochsCompleted": 10,
+    "resumeFromEpoch": 3,
+    "bestEpoch": 8,
+    "optimizer": "Adam",
+    "classWeightedLoss": "Inverse-frequency weighted cross-entropy",
+    "optimizerStateInDeployedCheckpoint": false,
+    "note": "Training completed in the external HAM10000 workspace. The final best checkpoint is model-only; the epoch-3 source checkpoint was used to resume training."
+  },
+  "limitations": [
+    "The reported validation split predates the later leakage-aware v1 manifests and is not validated as lesion_id-disjoint.",
+    "No test-set metrics are available; the test manifest was not accessed during training/model selection.",
+    "HAM10000 patient identifiers are unavailable; patient independence is not established.",
+    "Research/education only; not clinically validated or a medical diagnosis."
+  ]
+}

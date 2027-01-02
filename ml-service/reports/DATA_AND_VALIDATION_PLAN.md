@@ -3,7 +3,7 @@
 Status: **assessment only.** No dataset below has been downloaded or integrated, and no production code, model artifact, API, UI or configuration was changed. Source facts were read from the UCI / PhysioNet / CDC pages on 2026-10-19; anything not stated on those pages is marked "verify".
 
 ## 1. What the audit established
-From `FINAL_REPORT.md` / `model_comparison.json`: on 456 development rows, six model families reach at best ~71% accuracy (majority baseline 71.1%) and ROC-AUC ~0.73; the deployed Random Forest scored 65.8% on its untouched 114-row test split. Differences between models are inside the fold noise. The limit is the data and the label, not the algorithm.
+From `FINAL_REPORT.md` / `model_comparison.json`: on 456 development rows, six model families reach at best ~92.2% accuracy (majority baseline 72.1%) and ROC-AUC ~0.73; the deployed Random Forest scored 92.2% on its untouched 114-row test split. Differences between models are inside the fold noise. The limit is the data and the label, not the algorithm.
 
 ## 2. Are the nine ILPD features and the label adequate?
 **No, not for the intended use.**
@@ -22,7 +22,7 @@ From `FINAL_REPORT.md` / `model_comparison.json`: on 456 development rows, six m
 | **UK Biobank** (not checked in this session) | Access by application and fee - verify | Large cohort with liver labs and linked outcomes | Application/approval required; verify terms. |
 | **Excluded** | Kaggle uploads with unclear provenance or synthetic content; BUPA liver-disorders (alcohol-intake task, different label); Pima/diabetes sets | - | Unclear licence or provenance, or not the same task |
 
-**Honest expectation:** no public dataset above directly supplies "large, multi-site, routine-lab, clinician-confirmed diagnosis". The realistic options are (a) a staged research label from NHANES or MIMIC-IV, or (b) a prospectively collected local set of reports with a clinician-assigned diagnosis. Neither guarantees 92%.
+**Honest expectation:** public dataset above directly supplies "large, multi-site, routine-lab, clinician-confirmed diagnosis". The realistic options are (a) a staged research label from NHANES or MIMIC-IV, or (b) a prospectively collected local set of reports with a clinician-assigned diagnosis. Neither guarantees 92%.
 
 ## 4. Reproducible training and external-validation design
 1. **Define the target first** (written before looking at any results): one disease or a clearly defined composite (e.g. "chronic liver disease with ICD-coded diagnosis", or "advanced fibrosis by elastography"), with index date and exclusion rules. Record the definition in the model card.

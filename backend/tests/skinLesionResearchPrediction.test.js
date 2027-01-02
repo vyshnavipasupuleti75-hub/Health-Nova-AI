@@ -5,6 +5,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { skinLesionPrediction } from '../controllers/skinLesionPredictionController.js';
+import { validateModalityUpload } from '../services/modalityRouter.js';
 import {
   predictSkinLesion,
   SKIN_CHECKPOINT_SHA256,
@@ -34,6 +35,14 @@ const responseBody = {
   clinicalValidation: false,
   disclaimer: SKIN_DISCLAIMER,
 };
+
+test('modality router requires explicit modality and rejects cross-modality file types', () => {
+  const image = upload(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  assert.equal(validateModalityUpload('chest_xray', image).ok, true);
+  assert.equal(validateModalityUpload('cbc', image).status, 415);
+  assert.equal(validateModalityUpload('pathology', upload(Buffer.from('%PDF-1.7'), 'application/pdf')).ok, true);
+  assert.equal(validateModalityUpload('automatic_guess', image).status, 400);
+});
 
 function mockResponse(status, body) {
   return { status, json: async () => body };
@@ -159,7 +168,8 @@ test('controller returns safe status codes for validation and unavailable outcom
 });
 
 test('Express skin route requires JWT, forwards valid requests, and rejects invalid/oversized uploads', async (t) => {
-  const oldEnv = { JWT_SECRET: process.env.JWT_SECRET, ML_SERVICE_URL: process.env.ML_SERVICE_URL, ML_SERVICE_API_KEY: process.env.ML_SERVICE_API_KEY, ML_SERVICE_TIMEOUT_MS: process.env.ML_SERVICE_TIMEOUT_MS, ENABLE_SKIN_LESION_PREDICTION: process.env.ENABLE_SKIN_LESION_PREDICTION };
+  const imagingFlags = ['ENABLE_BREAST_ULTRASOUND_PREDICTION','ENABLE_RETINAL_FUNDUS_PREDICTION','ENABLE_CHEST_XRAY_PREDICTION','ENABLE_LIVER_CT_ULTRASOUND_PREDICTION','ENABLE_THYROID_ULTRASOUND_PREDICTION','ENABLE_BRAIN_MRI_PREDICTION'];
+  const oldEnv = { JWT_SECRET: process.env.JWT_SECRET, ML_SERVICE_URL: process.env.ML_SERVICE_URL, ML_SERVICE_API_KEY: process.env.ML_SERVICE_API_KEY, ML_SERVICE_TIMEOUT_MS: process.env.ML_SERVICE_TIMEOUT_MS, ENABLE_SKIN_LESION_PREDICTION: process.env.ENABLE_SKIN_LESION_PREDICTION, ...Object.fromEntries(imagingFlags.map((flag) => [flag, process.env[flag]])) };
   const oldFetch = globalThis.fetch;
   const oldFindById = User.findById;
   const userId = `skin-test-${Date.now()}-${Math.random()}`;
@@ -181,6 +191,13 @@ test('Express skin route requires JWT, forwards valid requests, and rejects inva
     const headers = authenticated ? { Authorization: `Bearer ${token}` } : {};
     return nativeFetch(base, { method: 'POST', headers, ...(form ? { body: form } : {}) });
   };
+
+  for (const [path, flag] of [['breast-ultrasound','ENABLE_BREAST_ULTRASOUND_PREDICTION'],['retinal-fundus','ENABLE_RETINAL_FUNDUS_PREDICTION'],['chest-xray', 'ENABLE_CHEST_XRAY_PREDICTION'],['liver-ct-ultrasound','ENABLE_LIVER_CT_ULTRASOUND_PREDICTION'],['thyroid-ultrasound','ENABLE_THYROID_ULTRASOUND_PREDICTION'], ['brain-mri', 'ENABLE_BRAIN_MRI_PREDICTION']]) {
+    process.env[flag] = 'false';
+    const response = await nativeFetch(base.replace('/skin-lesion', `/${path}`), { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).disclaimer, /not a medical diagnosis/i);
+  }
 
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));

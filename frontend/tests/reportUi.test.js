@@ -197,7 +197,7 @@ test('NAV5 Escape closes an open drawer and returns focus to the toggle; it list
 });
 test('NAV6 the remaining routes stay in navigation and skin research is explicitly feature gated', () => {
   for (const to of ['/dashboard', '/home', '/upload', '/analysis', '/history', '/chatbot', '/profile', '/settings']) assert.ok(layout.includes(`['${to}'`), to);
-  assert.match(layout, /research-predictions\/skin-lesion/);
+  assert.match(layout, /research-predictions\/imaging/);
   assert.match(read('App.jsx'), /path="\/research-predictions\/skin-lesion"/);
   const page = read('pages/SkinLesionResearch/SkinLesionResearch.jsx');
   assert.match(page, /VITE_ENABLE_SKIN_LESION/);
@@ -400,11 +400,11 @@ test('upload report has no AI opt-in checkbox, state, label, or consent form fie
   assert.doesNotMatch(upload, /externalDataConsent|Allow an AI explanation|external-ai-consent/);
   assert.match(upload, /data\.append\('report', file\)/);
 });
-test('Skin research is absent from the sidebar unless the Vite flag is exactly true', () => {
+test('imaging research is absent from the sidebar unless an imaging Vite flag is exactly true', () => {
   const layout = read('layouts/DashboardLayout.jsx');
   assert.match(layout, /VITE_ENABLE_SKIN_LESION/);
   assert.match(layout, /toLowerCase\(\)==='true'/);
-  assert.match(layout, /research-predictions\/skin-lesion/);
+  assert.match(layout, /research-predictions\/imaging/);
 });
 test('PHASE1 partial OCR is visible and report persistence failure has a distinct user message', () => {
   assert.match(view, /data\.extraction\?\.partial/);

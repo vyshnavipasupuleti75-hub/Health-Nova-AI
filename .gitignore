@@ -14,6 +14,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Large trained model checkpoints (keep weights out of Git history)
+*.pt
+*.pth
+
 # Secrets: only example templates are committed
 .env
 .env.*

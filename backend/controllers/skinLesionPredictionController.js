@@ -5,7 +5,7 @@ const enabled = (env = process.env) => String(env.ENABLE_SKIN_LESION_PREDICTION 
 
 export function skinLesionPrediction(predict = predictSkinLesion, env = process.env) {
   return async function predictSkinImage(req, res) {
-    if (!enabled(env)) return res.status(503).json({ status: 'unavailable', message: 'Skin lesion research prediction is disabled by configuration.' });
+    if (!enabled(env)) return res.status(503).json({ status: 'unavailable', message: 'Skin lesion research prediction is disabled by configuration.', disclaimer: 'Research and educational use only — not a medical diagnosis.' });
     if (!req.file) return res.status(400).json({ status: 'invalid-input', message: 'Provide one JPEG or PNG image.' });
     try {
       const result = await predict({ file: req.file });

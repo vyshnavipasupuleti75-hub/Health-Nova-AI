@@ -8,7 +8,8 @@ import torch
 from PIL import Image
 from fastapi.testclient import TestClient
 
-from hn_ml import service, skin_lesion as skin
+from hn_ml import service, skin_lesion as skin, breast_ultrasound as busi
+from hn_ml import chest_xray, liver_ct_ultrasound, retinal_fundus, thyroid_ultrasound
 
 
 API_KEY = "test-skin-research-key"
@@ -52,6 +53,51 @@ def test_skin_route_is_disabled_by_default_and_does_not_read_or_infer(monkeypatc
     assert response.status_code == 503
     assert response.json()["status"] == "unavailable"
     assert "disabled" in response.json()["message"]
+
+
+@pytest.mark.parametrize("path,flag", [
+    ("/v1/predict/breast-ultrasound", "ENABLE_BREAST_ULTRASOUND_MODEL"),
+    ("/v1/predict/retinal-fundus", "ENABLE_RETINAL_FUNDUS_MODEL"),
+    ("/v1/predict/chest-xray", "ENABLE_CHEST_XRAY_MODEL"),
+    ("/v1/predict/liver-ct-ultrasound", "ENABLE_LIVER_CT_ULTRASOUND_MODEL"),
+    ("/v1/predict/thyroid-ultrasound", "ENABLE_THYROID_ULTRASOUND_MODEL"),
+    ("/v1/predict/brain-mri", "ENABLE_BRAIN_MRI_MODEL"),
+])
+def test_unavailable_imaging_stubs_never_return_mock_predictions(monkeypatch, path, flag):
+    client = _client(monkeypatch)
+    monkeypatch.setenv(flag, "false")
+    response = client.post(path, headers=HEADERS)
+    assert response.status_code == 503
+    assert response.json()["status"] == "unavailable"
+    assert response.json()["disclaimer"] == "Research and educational use only — not a medical diagnosis."
+
+
+def test_breast_ultrasound_enabled_without_artifacts_is_still_503(monkeypatch, tmp_path):
+    client = _client(monkeypatch)
+    monkeypatch.setenv("ENABLE_BREAST_ULTRASOUND_MODEL", "true")
+    monkeypatch.setattr(busi, "CHECKPOINT_PATH", tmp_path / "best_checkpoint.pt")
+    monkeypatch.setattr(busi, "CLASS_MAPPING_PATH", tmp_path / "idx_to_class.json")
+    monkeypatch.setattr(busi, "METRICS_PATH", tmp_path / "evaluation_metrics.json")
+    response = client.post("/v1/predict/breast-ultrasound", headers=HEADERS)
+    assert response.status_code == 503
+    assert response.json()["status"] == "unavailable"
+    assert response.json()["disclaimer"] == busi.DISCLAIMER
+
+
+@pytest.mark.parametrize("path,flag,module", [
+    ("/v1/predict/retinal-fundus", "ENABLE_RETINAL_FUNDUS_MODEL", retinal_fundus),
+    ("/v1/predict/chest-xray", "ENABLE_CHEST_XRAY_MODEL", chest_xray),
+    ("/v1/predict/liver-ct-ultrasound", "ENABLE_LIVER_CT_ULTRASOUND_MODEL", liver_ct_ultrasound),
+    ("/v1/predict/thyroid-ultrasound", "ENABLE_THYROID_ULTRASOUND_MODEL", thyroid_ultrasound),
+])
+def test_enabled_scaffold_without_artifacts_returns_503(monkeypatch, tmp_path, path, flag, module):
+    client = _client(monkeypatch)
+    monkeypatch.setenv(flag, "true")
+    monkeypatch.setattr(module, "MODEL_DIR", tmp_path / module.__name__.rsplit(".", 1)[-1])
+    response = client.post(path, headers=HEADERS)
+    assert response.status_code == 503
+    assert response.json()["status"] == "unavailable"
+    assert response.json()["disclaimer"] == "Research and educational use only — not a medical diagnosis."
 
 
 def _mock_success(monkeypatch):

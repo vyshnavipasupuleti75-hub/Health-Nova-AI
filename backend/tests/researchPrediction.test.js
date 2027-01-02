@@ -48,6 +48,12 @@ test('proxy handles unavailable service and rejects ML validation failures witho
 test('route module requires JWT auth and exposes only separate stateless endpoints', async () => {
   const { default: router } = await import('../routes/researchPredictionRoutes.js');
   const mountedPaths = router.stack.filter((layer) => layer.route).map((layer) => Object.keys(layer.route.methods)[0] + ' ' + layer.route.path);
-  assert.deepEqual(mountedPaths, ['post /heart', 'post /breast-cancer', 'post /skin-lesion']);
+  assert.deepEqual(mountedPaths, ['post /heart', 'post /breast-cancer', 'post /skin-lesion', 'post /breast-ultrasound', 'post /retinal-fundus', 'post /chest-xray', 'post /liver-ct-ultrasound', 'post /thyroid-ultrasound', 'post /brain-mri']);
   assert.ok(router.stack.some((layer) => layer.name === 'auth'));
+});
+
+test('new imaging prediction routes are configuration gated by default', () => {
+  for (const flag of ['ENABLE_BREAST_ULTRASOUND_PREDICTION', 'ENABLE_RETINAL_FUNDUS_PREDICTION', 'ENABLE_CHEST_XRAY_PREDICTION', 'ENABLE_LIVER_CT_ULTRASOUND_PREDICTION', 'ENABLE_THYROID_ULTRASOUND_PREDICTION', 'ENABLE_BRAIN_MRI_PREDICTION']) {
+    assert.notEqual(String(process.env[flag] ?? 'false').toLowerCase(), 'true', `${flag} defaults off`);
+  }
 });

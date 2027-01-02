@@ -134,3 +134,18 @@ Keep the repository private. A repository owner or administrator can invite team
 - OCR can identify unreadable or low-confidence pages; verify extracted results against the original report.
 - The chatbot provides educational responses and does not diagnose.
 - See `docs/ML.md` and `backend/docs/CLINICAL_REVIEW.md` for model limitations and open review items.
+# Imaging research modalities
+
+The report upload page remains for PDF blood/lab and pathology reports. Imaging research is a separate, explicit scan-type flow; JPEG/PNG uploads are never automatically classified or redirected between models. The backend modality validator accepts `cbc` and `pathology` only with PDF, and skin lesion, breast ultrasound, retinal fundus, chest X-ray, liver CT/ultrasound, thyroid ultrasound, and optional brain MRI only with JPEG/PNG.
+
+Imaging model flags are off by default. Set the matching frontend, backend, and ML-service flags in their local `.env` files to expose/proxy a modality. The modality endpoints other than the installed HAM10000 skin lesion model currently have no image checkpoints, so their ML endpoints return HTTP 503 even if enabled. No prediction is fabricated. Responses are research and educational use only, not a medical diagnosis.
+
+| Modality | Frontend | Backend | ML service |
+| --- | --- | --- | --- |
+| Skin lesion / skin cancer | `VITE_ENABLE_SKIN_LESION` | `ENABLE_SKIN_LESION_PREDICTION` | `ENABLE_SKIN_LESION_MODEL` |
+| Breast ultrasound / breast cancer | `VITE_ENABLE_BREAST_ULTRASOUND` | `ENABLE_BREAST_ULTRASOUND_PREDICTION` | `ENABLE_BREAST_ULTRASOUND_MODEL` |
+| Retinal fundus / diabetes | `VITE_ENABLE_RETINAL_FUNDUS` | `ENABLE_RETINAL_FUNDUS_PREDICTION` | `ENABLE_RETINAL_FUNDUS_MODEL` |
+| Chest X-ray / heart and chest research | `VITE_ENABLE_CHEST_XRAY` | `ENABLE_CHEST_XRAY_PREDICTION` | `ENABLE_CHEST_XRAY_MODEL` |
+| Liver CT or ultrasound | `VITE_ENABLE_LIVER_CT_ULTRASOUND` | `ENABLE_LIVER_CT_ULTRASOUND_PREDICTION` | `ENABLE_LIVER_CT_ULTRASOUND_MODEL` |
+| Thyroid ultrasound | `VITE_ENABLE_THYROID_ULTRASOUND` | `ENABLE_THYROID_ULTRASOUND_PREDICTION` | `ENABLE_THYROID_ULTRASOUND_MODEL` |
+| Optional brain MRI | `VITE_ENABLE_BRAIN_MRI` | `ENABLE_BRAIN_MRI_PREDICTION` | `ENABLE_BRAIN_MRI_MODEL` |

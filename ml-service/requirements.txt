@@ -11,6 +11,7 @@ fastapi==0.143.3
 torch==2.14.1+cpu
 torchvision==0.29.1+cpu
 Pillow==13.0.0
+pyarrow>=15.0.0  # Parquet reader used by scripts/train_retinal_fundus.py
 python-multipart==0.0.37
 uvicorn>=0.30
 pydantic>=2.7

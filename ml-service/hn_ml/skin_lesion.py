@@ -20,7 +20,7 @@ MODEL_VERSION = "ham10000-mobilenetv2-e1-epoch8"
 CHECKPOINT_SHA256 = "70e973d1d24681c5103f0720b15a0d42250bfefe2da098dde7d4bde2f5aa5229"
 CHECKPOINT_PATH = Path(os.environ.get(
     "SKIN_CHECKPOINT_PATH",
-    r"D:\HealthNova-LungResearch\skin-lesion\HAM10000\experiments\run_20261229_continued\best_checkpoint.pt",
+    str(Path(__file__).resolve().parents[1] / "models" / "skin-lesion" / "best_checkpoint.pt"),
 ))
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024

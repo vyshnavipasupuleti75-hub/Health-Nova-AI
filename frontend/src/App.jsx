@@ -15,6 +15,7 @@ import Settings from './pages/Settings/Settings';
 import ReportHistory from './pages/ReportHistory/ReportHistory';
 import ReportDetails from './pages/ReportDetails/ReportDetails';
 import SkinLesionResearch from './pages/SkinLesionResearch/SkinLesionResearch';
+import ImagingResearch from './pages/ImagingResearch/ImagingResearch';
 import CinematicIntro from './components/intro/CinematicIntro';
 import RouteLoader from './components/RouteLoader';
 import { useAuth } from './auth/AuthContext';
@@ -80,6 +81,7 @@ export default function App() {
       <Route path="/history" element={<ReportHistory />} />
       <Route path="/reports/:id" element={<ReportDetails />} />
       <Route path="/research-predictions/skin-lesion" element={<SkinLesionResearch />} />
+      <Route path="/research-predictions/imaging" element={<ImagingResearch />} />
     </Route></Route><Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
   </Routes>}
   {intro.phase !== 'done' && <CinematicIntro exiting={intro.phase === 'exiting'} onEnd={intro.endIntro} />}

@@ -159,3 +159,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-ml-servi
 ```
 
 The script starts Uvicorn on `127.0.0.1:8002`, reads the shared `ML_SERVICE_API_KEY` from the current process or `backend/.env`, and enables only skin lesion and breast ultrasound. Retinal fundus, chest X-ray, liver CT/ultrasound, and thyroid ultrasound remain disabled and return HTTP 503. The script prints the service PID after `/health` responds successfully. Start the backend and frontend separately using the normal project commands; the backend `.env` should point `ML_SERVICE_URL` at `http://127.0.0.1:8002` and use the same API key.
+
+To start the ML service, backend, and frontend together from the repository root, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
+```
+
+The launcher starts the ML service on `127.0.0.1:8002`, the backend on port `5000`, and Vite on port `5175`; it reuses healthy services already running on those ports. For newly started processes, it enables skin lesion and breast ultrasound in the frontend and backend, points the backend at the ML service, and leaves retinal fundus, chest X-ray, liver CT/ultrasound, thyroid ultrasound, and brain MRI disabled. The backend still requires the MongoDB URI configured in `backend/.env` to be reachable for authenticated app features. The committed `.env.example` defaults remain disabled.

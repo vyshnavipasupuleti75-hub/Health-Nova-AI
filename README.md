@@ -155,7 +155,7 @@ Imaging model flags are off by default. Set the matching frontend, backend, and 
 From the repository root, start the loopback ML service with:
 
 ```powershell
-.\scripts\start-ml-service.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-ml-service.ps1
 ```
 
 The script starts Uvicorn on `127.0.0.1:8002`, reads the shared `ML_SERVICE_API_KEY` from the current process or `backend/.env`, and enables only skin lesion and breast ultrasound. Retinal fundus, chest X-ray, liver CT/ultrasound, and thyroid ultrasound remain disabled and return HTTP 503. The script prints the service PID after `/health` responds successfully. Start the backend and frontend separately using the normal project commands; the backend `.env` should point `ML_SERVICE_URL` at `http://127.0.0.1:8002` and use the same API key.

@@ -1,5 +1,21 @@
 # Reusable training scripts
 
+## Colab-ready class-folder image trainer
+
+`train_colab_modality.py` trains any image-folder modality without Parquet or PyArrow. Place images under one folder per class and run from the repository root (or `%cd` to the repository root in Colab):
+
+```bash
+python ml-service/scripts/train_colab_modality.py \
+  --modality thyroid_ultrasound \
+  --data-dir /content/datasets/thyroid-ultrasound \
+  --epochs 20 \
+  --batch-size 16
+```
+
+The dataset layout is `data-dir/<class-name>/**/*.{jpg,jpeg,png}`. The script resizes RGB images to 224×224, uses ImageNet-1K V1 EfficientNet-B0 weights and class-weighted cross-entropy, then makes a seeded stratified image-level 80/20 train/validation split. The checkpoint with the best validation macro-F1 is selected. For known skin, breast-ultrasound, and retinal-fundus class sets, the trainer uses the class order expected by the corresponding service loader; other modalities use sorted folder names.
+
+Outputs are written to `out/<modality>/best_checkpoint.pt`, `out/<modality>/idx_to_class.json`, and `out/<modality>/evaluation_metrics.json`. `out/` is Git-ignored. The triplet is training output, not model approval: review dataset provenance, licensing, split limitations, class order, and evaluation before copying artifacts into `ml-service/models/<service-model-directory>/` or enabling a modality. This trainer does not assert dataset provenance or clinical validity.
+
 ## BUSI breast ultrasound
 
 The dataset must contain `benign/`, `malignant/`, and `normal/` directories. The trainer recursively reads JPG/JPEG/PNG images and excludes mask files including BUSI's multiple-mask forms such as `*_mask_1.png`. It creates a deterministic stratified image-level 80/20 train/validation split, trains ImageNet-initialized EfficientNet-B0 with class-weighted cross-entropy, and selects the checkpoint by validation macro-F1. The three output files go to `ml-service/models/breast-ultrasound/`.

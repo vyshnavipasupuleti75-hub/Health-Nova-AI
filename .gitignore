@@ -34,6 +34,7 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 
 # Generated output and logs
+out/
 dist/
 coverage/
 *.log

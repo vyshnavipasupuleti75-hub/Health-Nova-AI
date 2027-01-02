@@ -140,6 +140,8 @@ The report upload page remains for PDF blood/lab and pathology reports. Imaging 
 
 Imaging model flags are off by default. Set the matching frontend, backend, and ML-service flags in their local `.env` files to expose/proxy a modality. Skin lesion (HAM10000) and breast ultrasound (BUSI) are the two locally installed image models. Retinal fundus, chest X-ray, liver CT/ultrasound, and thyroid ultrasound remain HTTP 503-gated until complete artifacts are installed. No prediction is fabricated. Responses are research and educational use only, not a medical diagnosis.
 
+For a Colab-ready image-folder trainer that writes an artifact triplet under `out/<modality>/`, see [`ml-service/scripts/README.md`](ml-service/scripts/README.md). Review the dataset provenance and evaluation before installing any generated artifacts; training output alone does not enable a model.
+
 | Modality | Frontend | Backend | ML service |
 | --- | --- | --- | --- |
 | Skin lesion / skin cancer | `VITE_ENABLE_SKIN_LESION` | `ENABLE_SKIN_LESION_PREDICTION` | `ENABLE_SKIN_LESION_MODEL` |

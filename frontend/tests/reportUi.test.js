@@ -10,6 +10,26 @@ const read = (rel) => fs.readFileSync(path.join(here, '../src', rel), 'utf8');
 const view = read('components/ReportAnalysisView.jsx');
 const upload = read('pages/Upload/Upload.jsx');
 
+test('imaging research lists ready and unavailable models with sourced validation metrics and clear upload errors', () => {
+  const page = read('pages/ImagingResearch/ImagingResearch.jsx');
+  const style = fs.readFileSync(path.join(here, '../src/styles/imaging-research.css'), 'utf8');
+  const skin = JSON.parse(fs.readFileSync(path.join(here, '../../ml-service/models/skin-lesion/evaluation_metrics.json'), 'utf8'));
+  const breast = JSON.parse(fs.readFileSync(path.join(here, '../../ml-service/models/breast-ultrasound/evaluation_metrics.json'), 'utf8'));
+  assert.match(page, /researchDisclaimer/);
+  assert.match(page, /Active \/ Ready/);
+  assert.match(page, /Unavailable \/ Pending model artifact/);
+  assert.match(page, /file\.size > MAX_IMAGE_BYTES/);
+  assert.match(page, /file\.type/);
+  assert.match(page, /status === 503/);
+  assert.match(page, /role="alert"/);
+  assert.match(page, /result\.prediction\?\.label/);
+  assert.match(style, /@media\(max-width:800px\)/);
+  assert.ok(page.includes(`${(skin.accuracy * 100).toFixed(1)}%`));
+  assert.ok(page.includes(`${(skin.macroF1 * 100).toFixed(1)}%`));
+  assert.ok(page.includes(`${(breast.validation.accuracy * 100).toFixed(1)}%`));
+  assert.ok(page.includes(`${(breast.validation.macroF1 * 100).toFixed(1)}%`));
+});
+
 test('unsupported document routing shows a clear availability message and clinician review prompt', () => {
   assert.match(view, /data\.routing\?\.supported===false/);
   assert.match(view, /Analysis is not available for this file type yet\./);

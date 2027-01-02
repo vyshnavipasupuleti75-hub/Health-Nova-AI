@@ -138,7 +138,7 @@ Keep the repository private. A repository owner or administrator can invite team
 
 The report upload page remains for PDF blood/lab and pathology reports. Imaging research is a separate, explicit scan-type flow; JPEG/PNG uploads are never automatically classified or redirected between models. The backend modality validator accepts `cbc` and `pathology` only with PDF, and skin lesion, breast ultrasound, retinal fundus, chest X-ray, liver CT/ultrasound, thyroid ultrasound, and optional brain MRI only with JPEG/PNG.
 
-Imaging model flags are off by default. Set the matching frontend, backend, and ML-service flags in their local `.env` files to expose/proxy a modality. The modality endpoints other than the installed HAM10000 skin lesion model currently have no image checkpoints, so their ML endpoints return HTTP 503 even if enabled. No prediction is fabricated. Responses are research and educational use only, not a medical diagnosis.
+Imaging model flags are off by default. Set the matching frontend, backend, and ML-service flags in their local `.env` files to expose/proxy a modality. Skin lesion (HAM10000) and breast ultrasound (BUSI) are the two locally installed image models. Retinal fundus, chest X-ray, liver CT/ultrasound, and thyroid ultrasound remain HTTP 503-gated until complete artifacts are installed. No prediction is fabricated. Responses are research and educational use only, not a medical diagnosis.
 
 | Modality | Frontend | Backend | ML service |
 | --- | --- | --- | --- |
@@ -149,3 +149,13 @@ Imaging model flags are off by default. Set the matching frontend, backend, and 
 | Liver CT or ultrasound | `VITE_ENABLE_LIVER_CT_ULTRASOUND` | `ENABLE_LIVER_CT_ULTRASOUND_PREDICTION` | `ENABLE_LIVER_CT_ULTRASOUND_MODEL` |
 | Thyroid ultrasound | `VITE_ENABLE_THYROID_ULTRASOUND` | `ENABLE_THYROID_ULTRASOUND_PREDICTION` | `ENABLE_THYROID_ULTRASOUND_MODEL` |
 | Optional brain MRI | `VITE_ENABLE_BRAIN_MRI` | `ENABLE_BRAIN_MRI_PREDICTION` | `ENABLE_BRAIN_MRI_MODEL` |
+
+## Running the Live Research ML Service
+
+From the repository root, start the loopback ML service with:
+
+```powershell
+.\scripts\start-ml-service.ps1
+```
+
+The script starts Uvicorn on `127.0.0.1:8002`, reads the shared `ML_SERVICE_API_KEY` from the current process or `backend/.env`, and enables only skin lesion and breast ultrasound. Retinal fundus, chest X-ray, liver CT/ultrasound, and thyroid ultrasound remain disabled and return HTTP 503. The script prints the service PID after `/health` responds successfully. Start the backend and frontend separately using the normal project commands; the backend `.env` should point `ML_SERVICE_URL` at `http://127.0.0.1:8002` and use the same API key.
